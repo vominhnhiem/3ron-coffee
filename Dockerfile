@@ -2,15 +2,15 @@
 FROM eclipse-temurin:25-jdk-alpine AS builder
 WORKDIR /app
 
-COPY ["Source Packages", "Source Packages"]
+COPY ["Source Packages", "src"]
 COPY lib lib
 
 # Biên dịch phần BE (không cần JavaFX trên server Linux) và đóng gói kèm web/index.html
 RUN mkdir -p /app/out && \
-    find "Source Packages/BE" -name "*.java" > sources.txt && \
+    find src/BE -name "*.java" > sources.txt && \
     javac -encoding UTF-8 -cp "lib/*" -d /app/out @sources.txt && \
     mkdir -p /app/out/coffeeshift/fe/web && \
-    cp "Source Packages/FE/coffeeshift/fe/web/index.html" /app/out/coffeeshift/fe/web/
+    cp src/FE/coffeeshift/fe/web/index.html /app/out/coffeeshift/fe/web/
 
 FROM eclipse-temurin:25-jre-alpine
 RUN apk add --no-cache nginx
