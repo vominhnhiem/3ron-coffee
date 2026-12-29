@@ -433,6 +433,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         if (!DbConfig.parseTime(endTime).isAfter(DbConfig.parseTime(startTime))) {
             throw new IllegalArgumentException("Giờ kết thúc phải lớn hơn giờ bắt đầu.");
         }
+        DbConfig.validateNotPastShift(LocalDate.parse(shiftDate.trim()), DbConfig.parseTime(endTime));
         Shift s = addShift(branchId, positionId, shiftDate.trim(), shiftName.trim(), startTime.trim(), endTime.trim(), maxSlots, "OPEN", actor.fullName);
         String detail = actor.fullName + " tạo ca mới: " + s.shiftName + " (" + s.shiftDate + " " + s.startTime + "-" + s.endTime + ")";
         addHistory(s.shiftId, s.shiftName, actor.fullName, "CREATE_SHIFT", null, "OPEN", detail, actor.userId, null);
@@ -448,6 +449,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         if (!DbConfig.parseTime(endTime).isAfter(DbConfig.parseTime(startTime))) {
             throw new IllegalArgumentException("Giờ kết thúc phải lớn hơn giờ bắt đầu.");
         }
+        DbConfig.validateNotPastShift(LocalDate.parse(shiftDate.trim()), DbConfig.parseTime(endTime));
         Shift s = findShift(shiftId);
         if (s == null) throw new IllegalArgumentException("Không tìm thấy ca trực #" + shiftId);
         SqlServerShiftStore.requireManageBranchPermission(actor, s.branchId, "sửa ca trực");

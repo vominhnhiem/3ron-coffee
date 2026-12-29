@@ -46,6 +46,8 @@ public class WsMessage {
     public String address;       // Địa chỉ chi nhánh mới
     public int page = 1;
     public int pageSize = 30;
+    public boolean demoTimeEnabled; // Bật/tắt Chế độ Giả lập thời gian demo
+    public String demoDateTime;     // Mốc thời gian giả lập (yyyy-MM-ddTHH:mm)
 
     // Dữ liệu phản hồi từ Server
     public User user;

@@ -69,13 +69,24 @@ public class RealtimeSystemSelfTest {
         assertTrue(overlapRes != null && overlapRes.message.contains("Trùng giờ"), "He thong phai chan trung gio lam");
         System.out.println("[PASS] Test 4: Chong trung gio lam hoat dong chinh xac");
 
-        // 5. Quản lý tạo ca mới -> đo độ trễ đồng bộ 3 máy
+        // 5. Quản lý tạo ca mới -> đo độ trễ đồng bộ 3 máy (+ chặn tạo ca quá khứ ở chế độ giờ thật)
+        String tomorrowStr = DbConfig.nowVn().toLocalDate().plusDays(1).toString();
+        manager.expectAction("ERROR");
+        WsMessage pastCreate = new WsMessage("CREATE_SHIFT");
+        pastCreate.branchId = 1; pastCreate.positionId = 1;
+        pastCreate.shiftDate = "2020-01-01"; pastCreate.shiftName = "Ca qua khu";
+        pastCreate.startTime = "07:00"; pastCreate.endTime = "12:00"; pastCreate.maxSlots = 2;
+        manager.client.sendMessage(pastCreate);
+        WsMessage pastErr = manager.awaitResponse(3);
+        assertTrue(pastErr != null && "ERROR".equals(pastErr.status) && pastErr.message.contains("quá khứ"),
+                "Phai chan tao ca qua khu khi tat che do Demo");
+
         long t0 = System.currentTimeMillis();
         staff.expectAction("SYNC_DATA", m -> m.dashboard != null && m.dashboard.shifts.size() == 11);
         leader.expectAction("SYNC_DATA", m -> m.dashboard != null && m.dashboard.totalShifts == 11);
         WsMessage createReq = new WsMessage("CREATE_SHIFT");
         createReq.branchId = 1; createReq.positionId = 1;
-        createReq.shiftDate = "2026-12-28"; createReq.shiftName = "Ca Sáng - Pha chế Q1 (Mới)";
+        createReq.shiftDate = tomorrowStr; createReq.shiftName = "Ca Sáng - Pha chế Q1 (Mới)";
         createReq.startTime = "07:00"; createReq.endTime = "12:00"; createReq.maxSlots = 2;
         manager.client.sendMessage(createReq);
         WsMessage staffSync = staff.awaitResponse(3);
@@ -260,7 +271,7 @@ public class RealtimeSystemSelfTest {
         staff.expectAction("SYNC_DATA", m -> m.message != null && m.message.contains("Sửa ca"));
         WsMessage editReq = new WsMessage("UPDATE_SHIFT");
         editReq.shiftId = 11; editReq.branchId = 1; editReq.positionId = 1;
-        editReq.shiftDate = "2026-12-28"; editReq.shiftName = "Ca Sáng - Pha chế Q1 (Đã sửa)";
+        editReq.shiftDate = tomorrowStr; editReq.shiftName = "Ca Sáng - Pha chế Q1 (Đã sửa)";
         editReq.startTime = "07:30"; editReq.endTime = "12:00"; editReq.maxSlots = 3;
         manager.client.sendMessage(editReq);
         WsMessage editSync = staff.awaitResponse(3);
@@ -460,7 +471,29 @@ public class RealtimeSystemSelfTest {
         staffV2.client.sendMessage(co);
         WsMessage coRes = staffV2.awaitResponse(3);
         assertTrue(coRes != null && "OK".equals(coRes.status), "Check-out phai thanh cong va tinh gio cong");
-        System.out.println("[PASS] Test 16: Cham cong Check-in / Check-out (chan sai ngay/gio & chan NV huy ca da duyet)");
+        // 16d. Kiểm thử Chế độ Demo Giả lập thời gian: bật -> Check-in ca 2026-12-25 trễ 15 phút -> tắt về giờ thật
+        TestClient mgrDemo = connectAndLogin(lanIp, testPort, "quanly1", "123456");
+        mgrDemo.expectAction("SET_DEMO_TIME");
+        WsMessage demoOn = new WsMessage("SET_DEMO_TIME");
+        demoOn.demoTimeEnabled = true; demoOn.demoDateTime = "2026-12-25T07:15";
+        mgrDemo.client.sendMessage(demoOn);
+        assertTrue("OK".equals(mgrDemo.awaitResponse(3).status), "Bat che do Demo thoi gian thanh cong");
+
+        staffV2.expectAction("CHECK_IN");
+        WsMessage ciDemo = new WsMessage("CHECK_IN");
+        ciDemo.registrationId = 2; ciDemo.shiftId = 2; ciDemo.note = "Check-in demo tre 15p";
+        staffV2.client.sendMessage(ciDemo);
+        WsMessage ciDemoRes = staffV2.awaitResponse(3);
+        assertTrue(ciDemoRes != null && "OK".equals(ciDemoRes.status) && ciDemoRes.message.contains("trễ 15 phút"),
+                "Check-in o che do Demo phai tinh dung tre 15 phut");
+
+        mgrDemo.expectAction("SET_DEMO_TIME");
+        WsMessage demoOff = new WsMessage("SET_DEMO_TIME");
+        demoOff.demoTimeEnabled = false;
+        mgrDemo.client.sendMessage(demoOff);
+        assertTrue("OK".equals(mgrDemo.awaitResponse(3).status), "Tat che do Demo thanh cong");
+        mgrDemo.client.close();
+        System.out.println("[PASS] Test 16: Cham cong Check-in / Check-out (chan sai ngay/gio, chan NV huy ca da duyet & Demo thoi gian)");
 
         // 17. Đổi ca / Nhượng ca 3 bước: nv_an tạo -> nv_binh nhận -> lanhdao duyệt
         TestClient anV2 = connectAndLogin(lanIp, testPort, "nv_an", "123456");

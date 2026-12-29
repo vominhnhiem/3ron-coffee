@@ -271,7 +271,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         WsMessage ok = WsMessage.response(actionName, "OK", finalWelcome);
         ok.user = user;
         ok.token = JwtUtil.sign(user, config.jwtSecret);
-        ok.dashboard = store.loadDashboardData(user, sessions.size(), 1, 30);
+        ok.dashboard = attachClockState(store.loadDashboardData(user, sessions.size(), 1, 30));
         conn.send(ok.toJson());
         log(actionName + ": " + user.fullName + " [" + user.roleCode + "] từ " + safeRemoteIp(conn));
         notifyClientsChanged();
@@ -365,7 +365,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     int page = req.page <= 0 ? 1 : req.page;
                     int pageSize = req.pageSize <= 0 ? 30 : req.pageSize;
                     WsMessage res = WsMessage.response("SYNC_DATA", "OK", "Đã làm mới dữ liệu.");
-                    res.dashboard = store.loadDashboardData(actor, sessions.size(), page, pageSize);
+                    res.dashboard = attachClockState(store.loadDashboardData(actor, sessions.size(), page, pageSize));
                     conn.send(res.toJson());
                     break;
                 }
@@ -583,10 +583,35 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     broadcastDeltaSync("FULL", "[Chi nhánh mới] " + msg, null);
                     break;
                 }
+                case "SET_DEMO_TIME": {
+                    if ("NHAN_VIEN".equals(actor.roleCode)) {
+                        throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được bật/tắt Chế độ Giả lập thời gian.");
+                    }
+                    String msg;
+                    synchronized (adminLock) {
+                        if (req.demoTimeEnabled) {
+                            if (req.demoDateTime == null || req.demoDateTime.isBlank()) {
+                                throw new IllegalArgumentException("Vui lòng chọn ngày và giờ giả lập.");
+                            }
+                            String normalized = req.demoDateTime.trim().replace(' ', 'T');
+                            if (normalized.length() == 16) normalized += ":00";
+                            java.time.LocalDateTime dt = java.time.LocalDateTime.parse(normalized);
+                            DbConfig.setDemoClock(dt);
+                            msg = actor.fullName + " đã BẬT Chế độ Demo thời gian: " + dt.toString().replace('T', ' ').substring(0, 16);
+                        } else {
+                            DbConfig.setDemoClock(null);
+                            msg = actor.fullName + " đã TẮT Chế độ Demo — quay về thời gian thực (UTC+7).";
+                        }
+                    }
+                    conn.send(WsMessage.response("SET_DEMO_TIME", "OK", msg).toJson());
+                    log("[DEMO_TIME] " + msg);
+                    broadcastDeltaSync("FULL", msg, null);
+                    break;
+                }
                 case "MARK_NOTIFICATIONS_READ": {
                     String msg = store.markNotificationsRead(actor);
                     WsMessage res = WsMessage.response("MARK_NOTIFICATIONS_READ", "OK", msg);
-                    res.dashboard = store.loadDashboardData(actor, sessions.size(), 1, 30);
+                    res.dashboard = attachClockState(store.loadDashboardData(actor, sessions.size(), 1, 30));
                     conn.send(res.toJson());
                     break;
                 }
@@ -652,14 +677,27 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Gắn trạng thái Chế độ Giả lập thời gian vào gói DashboardData để mọi thiết bị hiển thị đồng bộ
+    private static DashboardData attachClockState(DashboardData d) {
+        if (d != null) {
+            d.demoTimeEnabled = DbConfig.isDemoClockEnabled();
+            d.demoDateTime = DbConfig.getDemoClockIso();
+        }
+        return d;
+    }
+
     // Tạo gói Delta gọn nhẹ (chỉ gửi các mảng bị tác động + KPI + Thông báo mới) để tiết kiệm băng thông
     private DashboardData sliceForDelta(DashboardData full, String scope) {
         if (full == null || "FULL".equals(scope)) {
-            if (full != null) full.deltaScope = "FULL";
+            if (full != null) {
+                full.deltaScope = "FULL";
+                attachClockState(full);
+            }
             return full;
         }
         DashboardData d = new DashboardData();
         d.deltaScope = scope;
+        attachClockState(d);
         d.totalShifts = full.totalShifts;
         d.openShifts = full.openShifts;
         d.totalRegistrations = full.totalRegistrations;

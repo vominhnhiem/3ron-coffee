@@ -677,6 +677,7 @@
         <strong id="lblUserName">-</strong>
         <span id="lblUserRole" class="role-tag">-</span>
       </div>
+      <button id="btnDemoTime" class="btn btn-outline btn-sm mgr-only" style="background:rgba(255,255,255,0.1);color:#FFF;border-color:rgba(255,255,255,0.22)" title="Bật/tắt Chế độ Giả lập thời gian để demo" onclick="openDemoTimeModal()">⏱ Demo giờ</button>
       <button class="icon-btn" title="Thông báo" aria-label="Thông báo" onclick="openNotifModal()">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span id="notifBadge" class="badge-count">0</span>
@@ -709,6 +710,12 @@
     </div>
     <div id="navGlider" class="nav-glider"></div>
   </nav>
+
+  <div id="demoClockBanner" class="hidden" style="background:#FEF3C7;border-bottom:1px solid #F59E0B;color:#92400E;padding:8px 20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;font-weight:700">
+    <span id="demoClockBannerText">⏱ Đang bật Chế độ Demo Giả lập thời gian</span>
+    <button class="btn btn-outline btn-sm mgr-only" style="border-color:#D97706;color:#92400E;background:#FFFBEB;padding:3px 10px" onclick="openDemoTimeModal()">Đổi giờ</button>
+    <button class="btn btn-danger btn-sm mgr-only" style="padding:3px 10px" onclick="setDemoTime(false)">Tắt (Về giờ thật)</button>
+  </div>
 
   <div class="app-body">
     <!-- MASCOT 3D BARON THẬT (GLB + ANIMATION: COMBINE CEREMONY -> DANCE -> WALK -> ATTACK) -->
@@ -1096,6 +1103,33 @@
   <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('textModal')">Đóng</button></div>
 </div></div>
 
+<div id="demoTimeModal" class="modal-bg"><div class="modal" style="max-width:480px">
+  <div class="modal-head"><strong>⏱ Chế độ Demo Giả lập Thời gian</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('demoTimeModal')">✕</button></div>
+  <div class="modal-body">
+    <div id="demoTimeStatusBox" style="padding:10px 12px;border-radius:10px;background:var(--cream);font-size:13px;margin-bottom:12px"></div>
+    <div class="field">
+      <label>Chọn ngày &amp; giờ giả lập (UTC+7)</label>
+      <input id="mDemoDateTime" type="datetime-local">
+    </div>
+    <div class="field">
+      <label>Điều chỉnh nhanh</label>
+      <div class="toolbar" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline btn-sm" onclick="shiftDemoInputMinutes(15)">+15 phút (đi trễ)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="shiftDemoInputMinutes(120)">+2 giờ (về sớm)</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoInputRealNow()">Giờ hiện tại VN</button>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.5">
+      • Khi <strong>TẮT</strong>: Mọi chức năng chạy 100% theo thời gian thật (chặn tạo ca quá khứ, chặn Check-in sai ngày/giờ).<br>
+      • Khi <strong>BẬT</strong>: Toàn bộ thiết bị dùng chung mốc thời gian giả lập này để dễ demo đi trễ, nghỉ giữa chừng.
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="setDemoTime(false)">Tắt (Về giờ thật)</button>
+    <button class="btn btn-primary" onclick="setDemoTime(true)">Bật giả lập</button>
+  </div>
+</div></div>
+
 <div id="toastWrap" class="toast-wrap"></div>
 
 <script>
@@ -1340,7 +1374,7 @@ function handleMessage(m) {
 // Hợp nhất gói Delta gọn nhẹ vào state.data mà không xóa mất các bảng không thay đổi
 function mergeDelta(delta) {
   if (!state.data) { state.data = delta; return; }
-  const scalarKeys = ['totalShifts','openShifts','totalRegistrations','pendingRegistrations','openSwaps','activeCheckIns','unreadNotifications','fillRatePercent','onlineClients','historyPage','historyPageSize','historyTotal','deltaScope'];
+  const scalarKeys = ['totalShifts','openShifts','totalRegistrations','pendingRegistrations','openSwaps','activeCheckIns','unreadNotifications','fillRatePercent','onlineClients','historyPage','historyPageSize','historyTotal','deltaScope','demoTimeEnabled','demoDateTime'];
   scalarKeys.forEach(k => { if (delta[k] !== undefined) state.data[k] = delta[k]; });
   ['shifts','registrations','history','branches','positions','workloads','attendances','swaps','users','notifications'].forEach(arr => {
     if (Array.isArray(delta[arr])) state.data[arr] = delta[arr];
@@ -1527,9 +1561,10 @@ function matchSelectedPosition(positionId, positionName) {
   return (positionName || '').trim().toLowerCase() === (pObj.name || '').trim().toLowerCase();
 }
 
-// Vẽ lại KPI, số huy hiệu và nội dung của tab đang mở
+// Vẽ lại KPI, số huy hiệu, thanh trạng thái Demo giờ và nội dung của tab đang mở
 function renderAll() {
   if (!state.data || !state.user) return;
+  renderDemoClockBanner();
   renderKpis();
   if (state.activeTab === 'shifts') renderShifts();
   if (state.activeTab === 'calendar') renderCalendar();
@@ -1703,13 +1738,89 @@ function renderCalendar() {
     </div>`).join('') || '<div style="padding:20px;color:var(--muted)">Chưa có lịch ca trực.</div>';
 }
 
-// Kiểm tra ca trực có đang nằm trong khung giờ Check-in hợp lệ theo giờ Việt Nam (UTC+7) hay không
+// Hiển thị hoặc ẩn thanh cảnh báo Chế độ Giả lập thời gian (đồng bộ toàn hệ thống)
+function renderDemoClockBanner() {
+  const banner = document.getElementById('demoClockBanner');
+  const txt = document.getElementById('demoClockBannerText');
+  const btn = document.getElementById('btnDemoTime');
+  const enabled = !!(state.data && state.data.demoTimeEnabled && state.data.demoDateTime);
+  if (banner) {
+    banner.classList.toggle('hidden', !enabled);
+    banner.style.display = enabled ? 'flex' : 'none';
+  }
+  if (enabled && txt) {
+    txt.textContent = `⏱ CHẾ ĐỘ DEMO GIẢ LẬP THỜI GIAN: ${state.data.demoDateTime.replace('T', ' ')} (UTC+7)`;
+  }
+  if (btn) {
+    btn.style.background = enabled ? '#D97706' : 'rgba(255,255,255,0.1)';
+    btn.style.borderColor = enabled ? '#F59E0B' : 'rgba(255,255,255,0.22)';
+    btn.textContent = enabled ? '⏱ Demo: BẬT' : '⏱ Demo giờ';
+  }
+}
+
+// Mở hộp thoại cài đặt Chế độ Giả lập thời gian (chỉ Quản lý / Lãnh đạo)
+function openDemoTimeModal() {
+  const enabled = !!(state.data && state.data.demoTimeEnabled && state.data.demoDateTime);
+  const box = document.getElementById('demoTimeStatusBox');
+  if (box) {
+    box.innerHTML = enabled
+      ? `Trạng thái: <strong style="color:#B45309">ĐANG GIẢ LẬP (${esc(state.data.demoDateTime.replace('T', ' '))})</strong>`
+      : 'Trạng thái: <strong style="color:#1B7F4C">Đang chạy thời gian thật (UTC+7)</strong>';
+  }
+  const inp = document.getElementById('mDemoDateTime');
+  if (inp) {
+    inp.value = enabled ? state.data.demoDateTime.slice(0, 16) : getRealVnIsoMinute();
+  }
+  openModal('demoTimeModal');
+}
+
+// Lấy chuỗi giờ Việt Nam (UTC+7) hiện tại dạng "yyyy-MM-ddTHH:mm"
+function getRealVnIsoMinute() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 16);
+}
+
+// Điền giờ hiện tại VN vào ô chọn thời gian giả lập
+function fillDemoInputRealNow() {
+  const inp = document.getElementById('mDemoDateTime');
+  if (inp) inp.value = getRealVnIsoMinute();
+}
+
+// Cộng thêm số phút vào mốc thời gian đang chọn trong hộp thoại giả lập
+function shiftDemoInputMinutes(mins) {
+  const inp = document.getElementById('mDemoDateTime');
+  if (!inp) return;
+  const base = inp.value || getRealVnIsoMinute();
+  const ms = Date.parse(base + ':00Z');
+  if (isNaN(ms)) return;
+  inp.value = new Date(ms + mins * 60 * 1000).toISOString().slice(0, 16);
+}
+
+// Gửi lệnh bật/tắt Chế độ Giả lập thời gian lên Server (đồng bộ realtime mọi thiết bị)
+function setDemoTime(enable) {
+  const val = document.getElementById('mDemoDateTime')?.value || getRealVnIsoMinute();
+  if (enable && !val) {
+    toast('Vui lòng chọn ngày giờ giả lập.', true);
+    return;
+  }
+  send({ action: 'SET_DEMO_TIME', demoTimeEnabled: !!enable, demoDateTime: enable ? val : '' });
+  closeModal('demoTimeModal');
+}
+
+// Kiểm tra ca trực có đang nằm trong khung giờ Check-in hợp lệ (theo giờ Demo nếu đang bật, hoặc giờ thật VN)
 function getCheckInWindowState(shiftDate, startTime, endTime) {
-  const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
-  const todayStr = vnNow.toISOString().slice(0, 10);
+  let todayStr, nowMins;
+  if (state.data && state.data.demoTimeEnabled && state.data.demoDateTime) {
+    const parts = String(state.data.demoDateTime).split('T');
+    todayStr = parts[0];
+    const [nh, nm] = (parts[1] || '00:00').split(':').map(Number);
+    nowMins = nh * 60 + nm;
+  } else {
+    const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+    todayStr = vnNow.toISOString().slice(0, 10);
+    nowMins = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+  }
   if (todayStr < shiftDate) return { ok: false, label: 'Chưa tới ngày trực' };
   if (todayStr > shiftDate) return { ok: false, label: 'Ca đã qua' };
-  const nowMins = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
   const [sh, sm] = String(startTime || '00:00').split(':').map(Number);
   const [eh, em] = String(endTime || '00:00').split(':').map(Number);
   const startMins = sh * 60 + sm;

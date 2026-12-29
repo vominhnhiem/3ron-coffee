@@ -27,6 +27,8 @@ public class DbConfig {
     public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final int PBKDF2_ITERATIONS = 100_000;
     private static final int PBKDF2_KEY_BITS = 256;
+    // Đồng hồ giả lập cho Chế độ Demo (null = dùng thời gian thực 100%)
+    private static volatile LocalDateTime demoClock = null;
 
     // Cấu hình mạng & bảo mật V2
     public int wsPort = 8887;
@@ -102,9 +104,40 @@ public class DbConfig {
         return cfg;
     }
 
-    // Lấy thời gian hiện tại theo múi giờ Việt Nam (UTC+7)
+    // Lấy thời gian hiện tại theo múi giờ Việt Nam (UTC+7), hoặc đồng hồ giả lập nếu đang bật Chế độ Demo
     public static LocalDateTime nowVn() {
-        return LocalDateTime.now(VN_ZONE);
+        LocalDateTime fake = demoClock;
+        return fake != null ? fake : LocalDateTime.now(VN_ZONE);
+    }
+
+    // Kiểm tra hệ thống có đang bật Chế độ Giả lập thời gian hay không
+    public static boolean isDemoClockEnabled() {
+        return demoClock != null;
+    }
+
+    // Trả mốc thời gian giả lập dạng "yyyy-MM-ddTHH:mm" (hoặc chuỗi rỗng nếu đang chạy giờ thật)
+    public static String getDemoClockIso() {
+        LocalDateTime fake = demoClock;
+        return fake == null ? "" : fake.toString().substring(0, 16);
+    }
+
+    // Bật (dt != null) hoặc tắt (dt == null) Chế độ Giả lập thời gian
+    public static void setDemoClock(LocalDateTime dt) {
+        demoClock = dt;
+    }
+
+    // Chặn tạo/sửa ca trực nằm trong quá khứ khi đang ở chế độ thời gian thật (tắt Demo)
+    public static void validateNotPastShift(java.time.LocalDate shiftDate, LocalTime endTime) {
+        if (isDemoClockEnabled()) {
+            return;
+        }
+        LocalDateTime now = nowVn();
+        LocalDateTime shiftEnd = LocalDateTime.of(shiftDate, endTime);
+        if (shiftDate.isBefore(now.toLocalDate()) || !shiftEnd.isAfter(now)) {
+            throw new IllegalArgumentException(
+                    "Không thể tạo hoặc sửa ca trực trong quá khứ (hiện tại: "
+                            + now.toString().replace('T', ' ').substring(0, 16) + ").");
+        }
     }
 
     // Sinh chuỗi hex ngẫu nhiên an toàn bằng SecureRandom

@@ -932,6 +932,7 @@ public class SqlServerShiftStore implements ShiftStore {
         if (!parsedEnd.toLocalTime().isAfter(parsedStart.toLocalTime())) {
             throw new IllegalArgumentException("Giờ kết thúc phải lớn hơn giờ bắt đầu.");
         }
+        DbConfig.validateNotPastShift(parsedDate.toLocalDate(), parsedEnd.toLocalTime());
 
         return runTransaction(conn -> {
             String sql = "INSERT INTO dbo.Shifts (BranchId, PositionId, ShiftDate, ShiftName, StartTime, EndTime, MaxSlots, Status, CreatedBy) "
@@ -976,6 +977,7 @@ public class SqlServerShiftStore implements ShiftStore {
         if (!newEnd.toLocalTime().isAfter(newStart.toLocalTime())) {
             throw new IllegalArgumentException("Giờ kết thúc phải lớn hơn giờ bắt đầu.");
         }
+        DbConfig.validateNotPastShift(newDate.toLocalDate(), newEnd.toLocalTime());
 
         return runTransaction(conn -> {
             int currentBranchId;

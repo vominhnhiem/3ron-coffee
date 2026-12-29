@@ -36,6 +36,8 @@ public class DashboardData {
     public int unreadNotifications;
     public double fillRatePercent;
     public int onlineClients;
+    public boolean demoTimeEnabled;
+    public String demoDateTime;
 
     // Mục chọn gọn (dùng cho ComboBox Chi nhánh / Vị trí)
     public static class OptionItem {
