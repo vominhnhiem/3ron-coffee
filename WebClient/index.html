@@ -598,7 +598,7 @@
         <div class="grid-3">
           <div class="field">
             <label for="inpHost">IP / Domain Máy chủ</label>
-            <input id="inpHost" type="text" value="localhost" placeholder="localhost hoặc baron-coffee.onrender.com">
+            <input id="inpHost" type="text" value="localhost" placeholder="localhost hoặc caffefe.onrender.com">
           </div>
           <div class="field">
             <label for="inpPort">Cổng WS</label>
@@ -1083,7 +1083,7 @@ const state = {
 
   if (host.endsWith('.vercel.app') || host.endsWith('.netlify.app')) {
     // Chế độ Cloud 3 tầng (Vercel FE -> Render BE WebSocket wss:// cổng 443 mặc định)
-    document.getElementById('inpHost').value = savedHost || 'baron-coffee.onrender.com';
+    document.getElementById('inpHost').value = savedHost || 'caffefe.onrender.com';
     document.getElementById('inpPort').value = savedPort !== null ? savedPort : '';
     document.getElementById('inpProto').value = savedProto || 'wss';
   } else {
