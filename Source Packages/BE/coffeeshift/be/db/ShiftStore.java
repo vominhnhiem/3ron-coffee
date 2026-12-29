@@ -79,7 +79,9 @@ public interface ShiftStore {
 
     String autoAssignShifts(User actor, Integer branchId) throws Exception;
 
-    // 5. Đánh dấu đã đọc thông báo offline & lưu thông báo mới
+    // 5. Thêm chi nhánh mới (chỉ Lãnh đạo chuỗi) & Đánh dấu đã đọc thông báo
+    String createBranch(User actor, String branchCode, String branchName, String address) throws Exception;
+
     String markNotificationsRead(User actor) throws Exception;
 
     default void close() {

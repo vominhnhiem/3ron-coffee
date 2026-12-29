@@ -973,6 +973,28 @@ public class DemoMemoryShiftStore implements ShiftStore {
     }
 
     @Override
+    public synchronized String createBranch(User actor, String branchCode, String branchName, String address) {
+        if (!"LANH_DAO".equals(actor.roleCode)) {
+            throw new IllegalArgumentException("Chỉ Lãnh đạo chuỗi mới có quyền thêm chi nhánh mới.");
+        }
+        if (branchCode == null || branchCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã chi nhánh không được để trống.");
+        }
+        if (branchName == null || branchName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Tên chi nhánh không được để trống.");
+        }
+        String nameClean = branchName.trim();
+        for (OptionItem b : branches) {
+            if (b.name.equalsIgnoreCase(nameClean)) {
+                throw new IllegalArgumentException("Chi nhánh [" + nameClean + "] đã tồn tại.");
+            }
+        }
+        int nextId = branches.stream().mapToInt(b -> b.id).max().orElse(0) + 1;
+        branches.add(new OptionItem(nextId, nameClean));
+        return actor.fullName + " đã mở chi nhánh mới: " + nameClean + " (" + branchCode.trim().toUpperCase() + ")";
+    }
+
+    @Override
     public synchronized String markNotificationsRead(User actor) {
         int count = 0;
         for (NotificationItem n : notifications) {

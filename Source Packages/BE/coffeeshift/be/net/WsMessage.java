@@ -41,6 +41,9 @@ public class WsMessage {
     public String roleCode;
     public boolean active = true;
     public String weekStartDate; // YYYY-MM-DD (Thứ 2 của tuần nguồn để nhân bản sang +7 ngày)
+    public String branchCode;    // Mã chi nhánh mới (VD: CN_Q7)
+    public String branchName;    // Tên chi nhánh mới (VD: MalzahaCoffe - Quận 7)
+    public String address;       // Địa chỉ chi nhánh mới
     public int page = 1;
     public int pageSize = 30;
 

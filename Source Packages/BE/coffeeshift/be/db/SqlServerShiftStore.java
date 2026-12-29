@@ -2160,6 +2160,43 @@ public class SqlServerShiftStore implements ShiftStore {
     }
 
     @Override
+    public String createBranch(User actor, String branchCode, String branchName, String address) throws Exception {
+        if (!"LANH_DAO".equals(actor.roleCode)) {
+            throw new IllegalArgumentException("Chỉ Lãnh đạo chuỗi mới có quyền thêm chi nhánh mới.");
+        }
+        if (branchCode == null || branchCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mã chi nhánh không được để trống.");
+        }
+        if (branchName == null || branchName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Tên chi nhánh không được để trống.");
+        }
+        String codeClean = branchCode.trim().toUpperCase();
+        String nameClean = branchName.trim();
+        String addrClean = (address == null || address.trim().isEmpty()) ? "TP.HCM" : address.trim();
+        String msg = runTransaction(conn -> {
+            try (PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM dbo.Branches WHERE BranchCode = ? OR BranchName = ?")) {
+                ps.setString(1, codeClean);
+                ps.setString(2, nameClean);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        throw new IllegalArgumentException("Mã hoặc tên chi nhánh đã tồn tại.");
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO dbo.Branches (BranchCode, BranchName, Address) VALUES (?, ?, ?)")) {
+                ps.setString(1, codeClean);
+                ps.setString(2, nameClean);
+                ps.setString(3, addrClean);
+                ps.executeUpdate();
+            }
+            return actor.fullName + " đã mở chi nhánh mới: " + nameClean + " (" + codeClean + ")";
+        });
+        cachedBranches = null;
+        return msg;
+    }
+
+    @Override
     public String markNotificationsRead(User actor) throws Exception {
         return runTransaction(conn -> {
             try (PreparedStatement ps = conn.prepareStatement(

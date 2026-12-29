@@ -519,6 +519,7 @@
       <select id="globalBranch" onchange="onGlobalBranchChange()" style="padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:#FFFDFB;font-size:12.5px;font-weight:600;color:var(--espresso)">
         <option value="">Tất cả chi nhánh</option>
       </select>
+      <button class="btn btn-primary btn-sm leader-only hidden" onclick="openModal('branchModal')" title="Mở thêm chi nhánh mới">+ Chi nhánh</button>
     </div>
     <div id="navGlider" class="nav-glider"></div>
   </nav>
@@ -787,6 +788,19 @@
   </div>
 </div></div>
 
+<div id="branchModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong>Thêm chi nhánh mới</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('branchModal')">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Mã chi nhánh</label><input id="mBranchCode" type="text" placeholder="VD: CN_Q7"></div>
+    <div class="field"><label>Tên chi nhánh</label><input id="mBranchName" type="text" placeholder="VD: MalzahaCoffe - Quận 7"></div>
+    <div class="field"><label>Địa chỉ</label><input id="mBranchAddr" type="text" placeholder="VD: 105 Nguyễn Thị Thập, Quận 7, TP.HCM"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('branchModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitBranch()">Tạo chi nhánh</button>
+  </div>
+</div></div>
+
 <div id="cloneModal" class="modal-bg"><div class="modal">
   <div class="modal-head"><strong>Nhân bản lịch tuần (+7 ngày)</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('cloneModal')">✕</button></div>
   <div class="modal-body">
@@ -1026,6 +1040,7 @@ function handleMessage(m) {
   }
   if (m.action === 'SYNC_DATA' && m.dashboard) {
     state.data = m.dashboard;
+    populateDropdowns();
     renderAll();
     if (m.status === 'EVENT' && m.message) {
       toast(rebrandText(m.message));
@@ -1067,8 +1082,10 @@ function enterApp() {
   document.getElementById('lblEndpointInfo').textContent = state.endpoint;
 
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  const isLeader = state.user.roleCode === 'LANH_DAO';
   document.querySelectorAll('.mgr-only').forEach(el => el.classList.toggle('hidden', isStaff));
   document.querySelectorAll('.staff-only').forEach(el => el.classList.toggle('hidden', !isStaff));
+  document.querySelectorAll('.leader-only').forEach(el => el.classList.toggle('hidden', !isLeader));
 
   populateDropdowns();
   renderAll();
@@ -1569,6 +1586,19 @@ function submitUser() {
     positionId: parseInt(document.getElementById('mUserPos').value, 10)
   });
   closeModal('userModal');
+}
+
+function submitBranch() {
+  send({
+    action: 'CREATE_BRANCH',
+    branchCode: document.getElementById('mBranchCode').value.trim(),
+    branchName: document.getElementById('mBranchName').value.trim(),
+    address: document.getElementById('mBranchAddr').value.trim()
+  });
+  document.getElementById('mBranchCode').value = '';
+  document.getElementById('mBranchName').value = '';
+  document.getElementById('mBranchAddr').value = '';
+  closeModal('branchModal');
 }
 
 function submitCloneWeek() {

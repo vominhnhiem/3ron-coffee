@@ -486,6 +486,16 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     broadcastDeltaSync("FULL", "[Tự động xếp ca] " + msg, null);
                     break;
                 }
+                case "CREATE_BRANCH": {
+                    String msg;
+                    synchronized (adminLock) {
+                        msg = store.createBranch(actor, req.branchCode, req.branchName, req.address);
+                    }
+                    conn.send(WsMessage.response("CREATE_BRANCH", "OK", msg).toJson());
+                    log("[CREATE_BRANCH] " + msg);
+                    broadcastDeltaSync("FULL", "[Chi nhánh mới] " + msg, null);
+                    break;
+                }
                 case "MARK_NOTIFICATIONS_READ": {
                     String msg = store.markNotificationsRead(actor);
                     WsMessage res = WsMessage.response("MARK_NOTIFICATIONS_READ", "OK", msg);
