@@ -1534,7 +1534,7 @@ function renderShifts() {
     } else if (canManage) {
       const nextSt = s.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
       acts = `<div class="toolbar">
-        <button class="btn btn-outline btn-sm" onclick='openShiftModal(${JSON.stringify(s).replace(/'/g,"&#39;")})'>Sửa</button>
+        <button class="btn btn-outline btn-sm" onclick="openShiftModalById(${s.shiftId})">Sửa</button>
         <button class="btn btn-outline btn-sm" onclick="send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'})">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
       </div>`;
     }
@@ -1667,9 +1667,11 @@ function renderRegs() {
   document.getElementById('tbRegs').innerHTML = regList.map((r, idx) => {
     let acts = '';
     if (!isStaff && r.status === 'PENDING') {
+      const staffEmail = (state.data.users || []).find(u => u.userId === r.userId)?.email || '';
+      const emailArg = JSON.stringify(staffEmail).replace(/"/g, '&quot;');
       acts = `<div class="toolbar">
-        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true})">Duyệt</button>
-        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false})">Từ chối</button>
+        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true,email:${emailArg}})">Duyệt</button>
+        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false,email:${emailArg}})">Từ chối</button>
       </div>`;
     } else if (r.status === 'PENDING' || r.status === 'APPROVED') {
       if (isStaff && r.userId === state.user.userId) {
@@ -1702,7 +1704,7 @@ function renderUsers() {
       <td>${esc(u.phone || '-')}<br><small style="color:var(--muted)">${esc(u.email || '-')}</small></td>
       <td><span class="badge ${u.active ? 'b-approved' : 'b-rejected'}">${u.active ? 'Hoạt động' : 'Đã khóa'}</span></td>
       <td><div class="toolbar">
-        <button class="btn btn-outline btn-sm" onclick='openUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Sửa</button>
+        <button class="btn btn-outline btn-sm" onclick="openUserModalById(${u.userId})">Sửa</button>
         ${u.userId !== state.user.userId ? `<button class="btn ${u.active?'btn-danger':'btn-primary'} btn-sm" onclick="send({action:'TOGGLE_USER_ACTIVE',targetUserId:${u.userId},active:${!u.active}})">${u.active?'Khóa':'Mở khóa'}</button>` : ''}
       </div></td>
     </tr>`).join('');
@@ -1763,6 +1765,12 @@ function submitRegisterShift() {
   const note = document.getElementById('mRegNote').value.trim();
   closeModal('registerModal');
   if (shiftId > 0) send({ action: 'REGISTER_SHIFT', shiftId, note });
+}
+
+// Tra ca trực theo ID để tránh lỗi ký tự đặc biệt khi truyền JSON trong onclick HTML
+function openShiftModalById(shiftId) {
+  const shift = (state.data?.shifts || []).find(s => s.shiftId === shiftId) || null;
+  openShiftModal(shift);
 }
 
 // Mở hộp thoại Tạo mới hoặc Sửa thông tin ca trực
@@ -1828,6 +1836,12 @@ function submitSwap() {
     note: document.getElementById('mSwapReason').value.trim()
   });
   closeModal('swapModal');
+}
+
+// Tra nhân sự theo ID để tránh lỗi ký tự đặc biệt khi truyền JSON trong onclick HTML
+function openUserModalById(userId) {
+  const u = (state.data?.users || []).find(x => x.userId === userId) || null;
+  openUserModal(u);
 }
 
 // Mở hộp thoại Thêm mới hoặc Sửa tài khoản nhân sự

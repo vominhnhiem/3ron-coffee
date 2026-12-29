@@ -984,7 +984,21 @@ public class DemoMemoryShiftStore implements ShiftStore {
                     }
                 }
                 if (best == null) break;
-                addSeedReg(s.shiftId, best.userId, "APPROVED", "Tự động xếp ca tối ưu bởi " + actor.fullName, actor.fullName);
+                // Tái sử dụng dòng CANCELLED/REJECTED cũ (khớp ràng buộc UNIQUE ShiftId + UserId của SQL Server)
+                Registration reuse = null;
+                for (Registration r : registrations) {
+                    if (r.shiftId == s.shiftId && r.userId == best.userId) {
+                        reuse = r;
+                        break;
+                    }
+                }
+                if (reuse != null) {
+                    reuse.status = "APPROVED";
+                    reuse.note = "Tự động xếp ca tối ưu bởi " + actor.fullName;
+                    reuse.reviewedByName = actor.fullName;
+                } else {
+                    addSeedReg(s.shiftId, best.userId, "APPROVED", "Tự động xếp ca tối ưu bởi " + actor.fullName, actor.fullName);
+                }
                 s.approvedCount++;
                 refreshShiftStatus(s.shiftId);
                 pushNotification(best.userId, "Bạn được tự động xếp ca", "Hệ thống đã xếp bạn vào ca [" + s.shiftName + "] ngày " + s.shiftDate + ".");

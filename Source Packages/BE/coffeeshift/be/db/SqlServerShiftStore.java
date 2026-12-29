@@ -1845,13 +1845,68 @@ public class SqlServerShiftStore implements ShiftStore {
             if (!"ACCEPTED".equals(st) && !"OPEN".equals(st)) throw new IllegalArgumentException("Yêu cầu đổi ca này đã xử lý trước đó.");
             if (approve) {
                 if (tgtUid == null) throw new IllegalArgumentException("Chưa có đồng nghiệp nhận ca này.");
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "UPDATE dbo.ShiftRegistrations SET UserId = ?, Note = ?, ReviewedBy = ?, ReviewedAt = SYSDATETIME() WHERE RegistrationId = ?")) {
+                // Kiểm tra lại trùng giờ phòng trường hợp đồng nghiệp vừa nhận ca khác sau khi bấm nhận nhượng
+                String shDate, shStart, shEnd;
+                try (PreparedStatement ps = conn.prepareStatement("SELECT ShiftDate, StartTime, EndTime FROM dbo.Shifts WHERE ShiftId = ?")) {
+                    ps.setInt(1, shiftId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        shDate = rs.getDate("ShiftDate").toString();
+                        shStart = rs.getTime("StartTime").toString().substring(0, 5);
+                        shEnd = rs.getTime("EndTime").toString().substring(0, 5);
+                    }
+                }
+                String ovSql = "SELECT s.ShiftName, s.StartTime, s.EndTime FROM dbo.ShiftRegistrations r "
+                        + "JOIN dbo.Shifts s ON r.ShiftId = s.ShiftId "
+                        + "WHERE r.UserId = ? AND r.Status IN ('APPROVED','PENDING') AND s.ShiftDate = ? AND r.ShiftId <> ?";
+                try (PreparedStatement ps = conn.prepareStatement(ovSql)) {
                     ps.setInt(1, tgtUid);
-                    ps.setString(2, "Nhận ca nhượng từ " + reqName);
-                    ps.setInt(3, actor.userId);
-                    ps.setInt(4, regId);
-                    ps.executeUpdate();
+                    ps.setDate(2, Date.valueOf(shDate));
+                    ps.setInt(3, shiftId);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next()) {
+                            String os = rs.getTime("StartTime").toString().substring(0, 5);
+                            String oe = rs.getTime("EndTime").toString().substring(0, 5);
+                            if (DbConfig.isTimeOverlap(os, oe, shStart, shEnd)) {
+                                throw new IllegalArgumentException(tgtName + " hiện bị trùng giờ với ca [" + rs.getString("ShiftName") + "].");
+                            }
+                        }
+                    }
+                }
+                // Tránh lỗi UNIQUE (ShiftId, UserId) & FK ShiftHistory nếu người nhận từng hủy/bị từ chối ca này trước đó
+                Integer existingTargetRegId = null;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT RegistrationId FROM dbo.ShiftRegistrations WHERE ShiftId = ? AND UserId = ?")) {
+                    ps.setInt(1, shiftId);
+                    ps.setInt(2, tgtUid);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) existingTargetRegId = rs.getInt(1);
+                    }
+                }
+                if (existingTargetRegId != null) {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE dbo.ShiftRegistrations SET Status = 'CANCELLED', Note = ?, ReviewedBy = ?, ReviewedAt = SYSDATETIME() WHERE RegistrationId = ?")) {
+                        ps.setString(1, "Đã nhượng ca cho " + tgtName);
+                        ps.setInt(2, actor.userId);
+                        ps.setInt(3, regId);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE dbo.ShiftRegistrations SET Status = 'APPROVED', Note = ?, ReviewedBy = ?, ReviewedAt = SYSDATETIME() WHERE RegistrationId = ?")) {
+                        ps.setString(1, "Nhận ca nhượng từ " + reqName);
+                        ps.setInt(2, actor.userId);
+                        ps.setInt(3, existingTargetRegId);
+                        ps.executeUpdate();
+                    }
+                } else {
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE dbo.ShiftRegistrations SET UserId = ?, Note = ?, ReviewedBy = ?, ReviewedAt = SYSDATETIME() WHERE RegistrationId = ?")) {
+                        ps.setInt(1, tgtUid);
+                        ps.setString(2, "Nhận ca nhượng từ " + reqName);
+                        ps.setInt(3, actor.userId);
+                        ps.setInt(4, regId);
+                        ps.executeUpdate();
+                    }
                 }
             }
             String newSt = approve ? "APPROVED" : "REJECTED";
@@ -2151,17 +2206,39 @@ public class SqlServerShiftStore implements ShiftStore {
                     CandidatePick best = pickBestStaffForShift(s, full.workloads, simulatedBusy, existingShiftIds, simShiftCount, simHours);
                     if (best == null) break;
                     int regId;
-                    try (PreparedStatement ins = conn.prepareStatement(
-                            "INSERT INTO dbo.ShiftRegistrations (ShiftId, UserId, Status, Note, ReviewedBy, ReviewedAt) "
-                            + "VALUES (?, ?, 'APPROVED', ?, ?, SYSDATETIME())", Statement.RETURN_GENERATED_KEYS)) {
-                        ins.setInt(1, s.shiftId);
-                        ins.setInt(2, best.staff.userId);
-                        ins.setString(3, "Tự động xếp ca tối ưu (" + best.matchReason + ")");
-                        ins.setInt(4, actor.userId);
-                        ins.executeUpdate();
-                        try (ResultSet gk = ins.getGeneratedKeys()) {
-                            gk.next();
-                            regId = gk.getInt(1);
+                    String autoNote = "Tự động xếp ca tối ưu (" + best.matchReason + ")";
+                    Integer oldRegId = null;
+                    // Tránh lỗi UNIQUE (ShiftId, UserId) nếu nhân viên từng hủy hoặc bị từ chối ca này trước đó
+                    try (PreparedStatement chk = conn.prepareStatement(
+                            "SELECT RegistrationId FROM dbo.ShiftRegistrations WHERE ShiftId = ? AND UserId = ?")) {
+                        chk.setInt(1, s.shiftId);
+                        chk.setInt(2, best.staff.userId);
+                        try (ResultSet rs = chk.executeQuery()) {
+                            if (rs.next()) oldRegId = rs.getInt(1);
+                        }
+                    }
+                    if (oldRegId != null) {
+                        regId = oldRegId;
+                        try (PreparedStatement upd = conn.prepareStatement(
+                                "UPDATE dbo.ShiftRegistrations SET Status = 'APPROVED', Note = ?, ReviewedBy = ?, ReviewedAt = SYSDATETIME() WHERE RegistrationId = ?")) {
+                            upd.setString(1, autoNote);
+                            upd.setInt(2, actor.userId);
+                            upd.setInt(3, regId);
+                            upd.executeUpdate();
+                        }
+                    } else {
+                        try (PreparedStatement ins = conn.prepareStatement(
+                                "INSERT INTO dbo.ShiftRegistrations (ShiftId, UserId, Status, Note, ReviewedBy, ReviewedAt) "
+                                + "VALUES (?, ?, 'APPROVED', ?, ?, SYSDATETIME())", Statement.RETURN_GENERATED_KEYS)) {
+                            ins.setInt(1, s.shiftId);
+                            ins.setInt(2, best.staff.userId);
+                            ins.setString(3, autoNote);
+                            ins.setInt(4, actor.userId);
+                            ins.executeUpdate();
+                            try (ResultSet gk = ins.getGeneratedKeys()) {
+                                gk.next();
+                                regId = gk.getInt(1);
+                            }
                         }
                     }
                     simulatedBusy.get(best.staff.userId).add(new TimeWindow(s.shiftDate, s.startTime, s.endTime));
