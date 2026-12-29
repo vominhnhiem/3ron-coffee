@@ -180,7 +180,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         cfg.saveDefault();
         refreshShareLinks();
         setControlsRunning(true);
-        appendLog("Đang khởi động Backend MalzahaCoffe...");
+        appendLog("Đang khởi động Backend BaronCoffe...");
 
         new Thread(() -> {
             try {
@@ -354,7 +354,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         txtLog = new javax.swing.JTextArea();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
-        setTitle("MalzahaCoffe — Máy Chủ Quản Lý Ca Trực");
+        setTitle("BaronCoffe — Máy Chủ Quản Lý Ca Trực");
         setMinimumSize(new java.awt.Dimension(980, 680));
         addWindowListener(new java.awt.event.WindowAdapter() {
             public void windowClosing(java.awt.event.WindowEvent evt) {
@@ -367,7 +367,7 @@ public class ServerJFrame extends javax.swing.JFrame {
 
         lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 20)); // NOI18N
         lblTitle.setForeground(new java.awt.Color(250, 247, 242));
-        lblTitle.setText("MALZAHACOFFE — MÁY CHỦ QUẢN LÝ CA TRỰC");
+        lblTitle.setText("BARONCOFFE — MÁY CHỦ QUẢN LÝ CA TRỰC");
 
         lblSubtitle.setFont(new java.awt.Font("Segoe UI", 0, 12)); // NOI18N
         lblSubtitle.setForeground(new java.awt.Color(214, 195, 178));

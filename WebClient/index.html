@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- ĐỔI TÊN HIỂN THỊ TRÊN TAB & ZALO TẠI 2 DÒNG DƯỚI ĐÂY -->
-  <title>MalzahaCoffe — Quản Lý Ca Trực</title>
-  <meta property="og:title" content="MalzahaCoffe — Quản Lý Ca Trực">
-  <meta property="og:description" content="MalzahaCoffe — Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
+  <title>BaronCoffe — Quản Lý Ca Trực</title>
+  <meta property="og:title" content="BaronCoffe — Quản Lý Ca Trực">
+  <meta property="og:description" content="BaronCoffe — Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
   <!-- ĐỔI ICON TAB TRÌNH DUYỆT (FAVICON) TẠI DÒNG DƯỚI ĐÂY (hoặc trỏ href="favicon.png") -->
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241610'/%3E%3Cpath d='M24 14c0 4 4 4 4 8M34 12c0 4 4 4 4 8' stroke='%23F59E0B' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 26h30v13a13 13 0 0 1-13 13h-4a13 13 0 0 1-13-13V26z' fill='%23FAF6F0'/%3E%3Cpath d='M44 29h4a6 6 0 0 1 0 12h-4' stroke='%23F59E0B' stroke-width='4' fill='none'/%3E%3Crect x='14' y='26' width='30' height='4' fill='%23D97706'/%3E%3C/svg%3E">
   <!-- Thư viện hiển thị mô hình 3D .glb kèm animation thật (Google model-viewer) -->
@@ -576,7 +576,7 @@
     <!-- CỘT TRÁI: TÁCH CÀ PHÊ 3D TƯƠNG TÁC XOAY 360 ĐỘ -->
     <div class="login-3d-pane">
       <div>
-        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#F59E0B">MALZAHACOFFE</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#F59E0B">BARONCOFFE</div>
         <div style="font-size:17px;font-weight:700;margin-top:4px">Quản Lý Ca Trực</div>
       </div>
       <canvas id="cup3dCanvas" width="320" height="300" aria-label="Mô hình tách cà phê 3D tương tác"></canvas>
@@ -652,7 +652,7 @@
         </svg>
       </div>
       <div>
-        <h2>MalzahaCoffe</h2>
+        <h2>BaronCoffe</h2>
         <small id="lblEndpointInfo">ws://localhost:8887</small>
       </div>
     </div>
@@ -961,7 +961,7 @@
     <div class="field"><label>Họ và tên</label><input id="mFullName" type="text"></div>
     <div class="grid-2">
       <div class="field"><label>Số điện thoại</label><input id="mPhone" type="text"></div>
-      <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@malzahacoffe.vn"></div>
+      <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@baroncoffe.vn"></div>
     </div>
     <div class="grid-3">
       <div class="field"><label>Vai trò</label>
@@ -985,7 +985,7 @@
   <div class="modal-head"><strong>Thêm chi nhánh mới</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('branchModal')">✕</button></div>
   <div class="modal-body">
     <div class="field"><label>Mã chi nhánh</label><input id="mBranchCode" type="text" placeholder="VD: CN_Q7"></div>
-    <div class="field"><label>Tên chi nhánh</label><input id="mBranchName" type="text" placeholder="VD: MalzahaCoffe - Quận 7"></div>
+    <div class="field"><label>Tên chi nhánh</label><input id="mBranchName" type="text" placeholder="VD: BaronCoffe - Quận 7"></div>
     <div class="field"><label>Địa chỉ</label><input id="mBranchAddr" type="text" placeholder="VD: 105 Nguyễn Thị Thập, Quận 7, TP.HCM"></div>
   </div>
   <div class="modal-foot">
@@ -1269,7 +1269,7 @@ function handleMessage(m) {
     renderAll();
     if (m.status === 'EVENT' && m.message) {
       toast(rebrandText(m.message));
-      pushBrowserNotification('MalzahaCoffe', rebrandText(m.message));
+      pushBrowserNotification('BaronCoffe', rebrandText(m.message));
     }
     return;
   }
@@ -1278,7 +1278,7 @@ function handleMessage(m) {
     renderAll();
     if (m.message) {
       toast(rebrandText(m.message));
-      pushBrowserNotification('MalzahaCoffe', rebrandText(m.message));
+      pushBrowserNotification('BaronCoffe', rebrandText(m.message));
     }
     return;
   }
@@ -1932,7 +1932,7 @@ function exportAttendanceCsv() {
   a.href = URL.createObjectURL(blob);
   const selBr = document.getElementById('globalBranch')?.selectedOptions?.[0]?.textContent || 'TatCa';
   const slug = selBr.replace(/[^a-zA-Z0-9]+/g, '_');
-  a.download = `BangCong_MalzahaCoffe_${slug}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `BangCong_BaronCoffe_${slug}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
   toast(`Đã xuất ${rows.length} dòng bảng công CSV (${selBr})!`);
 }
@@ -1947,13 +1947,13 @@ function openModal(id) {
 }
 // Đóng hộp thoại modal theo id
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-// Chuẩn hóa tên thương hiệu hiển thị về MalzahaCoffe
+// Chuẩn hóa tên thương hiệu hiển thị về BaronCoffe
 function rebrandText(s) {
   return String(s ?? '')
-    .replace(/Sài Gòn Brew Coffee/gi, 'MalzahaCoffe')
-    .replace(/Sài Gòn Brew/gi, 'MalzahaCoffe')
-    .replace(/Saigon Brew Coffee/gi, 'MalzahaCoffe')
-    .replace(/Saigon Brew/gi, 'MalzahaCoffe');
+    .replace(/Sài Gòn Brew Coffee/gi, 'BaronCoffe')
+    .replace(/Sài Gòn Brew/gi, 'BaronCoffe')
+    .replace(/Saigon Brew Coffee/gi, 'BaronCoffe')
+    .replace(/Saigon Brew/gi, 'BaronCoffe');
 }
 // Escape ký tự HTML để chống lỗi XSS khi hiển thị dữ liệu người dùng
 function esc(s) {

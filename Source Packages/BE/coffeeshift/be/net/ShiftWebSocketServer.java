@@ -358,7 +358,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     conn.send(WsMessage.response("REVIEW_REGISTRATION", "OK", msg).toJson());
                     log("[REVIEW] " + msg);
                     broadcastDeltaSync("REGISTRATIONS", "[Xác nhận ca] " + msg, null);
-                    notifyEmailIfAvailable(req.email, "MalzahaCoffe - Kết quả duyệt ca", msg);
+                    notifyEmailIfAvailable(req.email, "BaronCoffe - Kết quả duyệt ca", msg);
                     break;
                 }
                 case "SUGGEST_OPTIMAL_SHIFTS": {
