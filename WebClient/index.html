@@ -1026,6 +1026,30 @@
   </div>
 </div></div>
 
+<div id="registerModal" class="modal-bg"><div class="modal" style="max-width:440px">
+  <div class="modal-head"><strong>Đăng ký ca trực</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('registerModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mRegShiftId">
+    <div class="field">
+      <label for="mRegNote">Ghi chú đăng ký ca (có thể để trống)</label>
+      <textarea id="mRegNote" rows="2" placeholder="VD: Có thể đến sớm 15 phút chuẩn bị máy pha"></textarea>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('registerModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitRegisterShift()">Xác nhận đăng ký</button>
+  </div>
+</div></div>
+
+<div id="confirmModal" class="modal-bg"><div class="modal" style="max-width:440px">
+  <div class="modal-head"><strong>Xác nhận thao tác</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('confirmModal')">✕</button></div>
+  <div class="modal-body"><p id="confirmModalText" style="font-size:14px;color:var(--text)"></p></div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('confirmModal')">Hủy</button>
+    <button class="btn btn-accent" onclick="runConfirmedAction()">Xác nhận</button>
+  </div>
+</div></div>
+
 <div id="textModal" class="modal-bg"><div class="modal" style="max-width:660px">
   <div class="modal-head"><strong id="textModalTitle">Kết quả phân tích tối ưu</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('textModal')">✕</button></div>
   <div class="modal-body"><div id="textModalBody" class="pre-box"></div></div>
@@ -1714,11 +1738,31 @@ function renderStatsAndHistory() {
   document.getElementById('btnNextPage').disabled = state.page >= maxPage;
 }
 
-// === CÁC HÀNH ĐỘNG NGHIỆP VỤ ===
+// === CÁC HÀNH ĐỘNG NGHIỆP VỤ (dùng modal HTML thay prompt/confirm để không làm đứng hoạt ảnh 3D) ===
+let _pendingConfirmAction = null;
+function openConfirmModal(message, onYes) {
+  document.getElementById('confirmModalText').textContent = message;
+  _pendingConfirmAction = onYes;
+  openModal('confirmModal');
+}
+function runConfirmedAction() {
+  const fn = _pendingConfirmAction;
+  _pendingConfirmAction = null;
+  closeModal('confirmModal');
+  if (fn) fn();
+}
+
 function registerShift(shiftId) {
-  const note = prompt('Ghi chú đăng ký ca (có thể để trống):', '');
-  if (note === null) return;
-  send({ action: 'REGISTER_SHIFT', shiftId, note });
+  document.getElementById('mRegShiftId').value = shiftId;
+  document.getElementById('mRegNote').value = '';
+  openModal('registerModal');
+  setTimeout(() => document.getElementById('mRegNote')?.focus(), 80);
+}
+function submitRegisterShift() {
+  const shiftId = parseInt(document.getElementById('mRegShiftId').value || '0', 10);
+  const note = document.getElementById('mRegNote').value.trim();
+  closeModal('registerModal');
+  if (shiftId > 0) send({ action: 'REGISTER_SHIFT', shiftId, note });
 }
 
 // Mở hộp thoại Tạo mới hoặc Sửa thông tin ca trực
@@ -1841,8 +1885,9 @@ function submitCloneWeek() {
 
 // Gửi lệnh tự động xếp nhân sự vào các slot ca trống
 function doAutoAssign() {
-  if (!confirm('Tự động xếp nhân sự rảnh phù hợp vào tất cả các slot ca còn trống?')) return;
-  send({ action: 'AUTO_ASSIGN_SHIFTS', branchId: state.user.branchId || 0 });
+  openConfirmModal('Tự động xếp nhân sự rảnh phù hợp vào tất cả các slot ca còn trống?', () => {
+    send({ action: 'AUTO_ASSIGN_SHIFTS', branchId: state.user.branchId || 0 });
+  });
 }
 
 // Gửi yêu cầu đổi mật khẩu (mã hóa SHA-256 + Salt ở Server)
@@ -2345,12 +2390,18 @@ function toggleMascot(show) {
   }
   requestAnimationFrame(trackLoop);
 
-  // Bắn đốm sáng tím từ miệng Baron tới đúng vị trí nút vừa bấm
-  function shootPurpleOrb(targetEl) {
-    if (!targetEl || reduced) return;
+  // Bắn đốm sáng tím từ miệng Baron tới đúng vị trí nút vừa bấm rồi gọi onImpact khi đạn chạm nút
+  function shootPurpleOrb(targetEl, onImpact) {
+    if (!targetEl || reduced) {
+      if (onImpact) onImpact();
+      return;
+    }
     const bRect = viewer.getBoundingClientRect();
     const tRect = targetEl.getBoundingClientRect();
-    if (bRect.width === 0 || tRect.width === 0) return;
+    if (bRect.width === 0 || tRect.width === 0) {
+      if (onImpact) onImpact();
+      return;
+    }
 
     const sx = bRect.left + bRect.width * 0.56;
     const sy = bRect.top + bRect.height * 0.30;
@@ -2413,16 +2464,23 @@ function toggleMascot(show) {
         imp.style.top = `${ey}px`;
         document.body.appendChild(imp);
         setTimeout(() => imp.remove(), 440);
+        // Thực hiện chức năng nút đúng khoảnh khắc đạn tím chạm mục tiêu
+        if (onImpact) onImpact();
       }
     }
     requestAnimationFrame(step);
   }
 
-  function playAttackThenDance(targetEl) {
-    if (!loaded) return;
-    if (document.getElementById('mascotRail')?.style.display === 'none') return;
+  function playAttackThenDance(targetEl, onImpact) {
+    if (!loaded || reduced || document.getElementById('mascotRail')?.style.display === 'none') {
+      if (onImpact) onImpact();
+      return;
+    }
     const railRect = viewer.getBoundingClientRect();
-    if (railRect.width === 0 || railRect.height === 0) return;
+    if (railRect.width === 0 || railRect.height === 0) {
+      if (onImpact) onImpact();
+      return;
+    }
 
     clearTimeout(walkTimer);
     clearTimeout(danceTimer);
@@ -2436,8 +2494,8 @@ function toggleMascot(show) {
       viewer.currentTime = 0;
       viewer.play({ repetitions: 1 });
     }
-    // Trễ 180ms cho đúng nhịp há miệng bắn đạn rồi mới phóng tia sáng tím
-    setTimeout(() => shootPurpleOrb(targetEl), 180);
+    // Trễ 180ms cho đúng nhịp há miệng bắn đạn -> khi đạn tới nút mới chạy chức năng
+    setTimeout(() => shootPurpleOrb(targetEl, onImpact), 180);
 
     const onAtkDone = () => {
       viewer.removeEventListener('finished', onAtkDone);
@@ -2451,16 +2509,38 @@ function toggleMascot(show) {
     }, 1150);
   }
 
-  // Bắt mọi cú bấm nút trong App (TRỪ các nút trên thanh Dashboard / navBar / header / nút ẩn Baron)
+  // Bắt mọi cú bấm nút trong App (TRỪ thanh Dashboard / topbar / nút ẩn Baron), delay thực thi đến khi đạn tím chạm nút
   document.addEventListener('click', e => {
     const btn = e.target.closest('button, .pill');
-    if (!btn) return;
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.baronReady === '1') return; // Cho phép lượt kích hoạt thật đi qua
     if (document.getElementById('appShell')?.style.display === 'none') return;
     if (btn.closest('#navBar') || btn.closest('.topbar') || btn.closest('.mascot-rail') || btn.closest('.mascot-reopen-btn')) {
       return;
     }
-    if (btn.disabled) return;
-    playAttackThenDance(btn);
+    if (reduced || !loaded || document.getElementById('mascotRail')?.style.display === 'none') {
+      return;
+    }
+    const railRect = viewer.getBoundingClientRect();
+    if (railRect.width === 0 || railRect.height === 0) return;
+    // Chặn bấm lặp trong lúc đạn đang bay
+    if (btn.dataset.baronBusy === '1') {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation();
+    btn.dataset.baronBusy = '1';
+    playAttackThenDance(btn, () => {
+      delete btn.dataset.baronBusy;
+      if (btn.isConnected) {
+        btn.dataset.baronReady = '1';
+        btn.click();
+        delete btn.dataset.baronReady;
+      }
+    });
   }, true);
 
   window.Baron3D = { playEntrance, playWalkThenDance, playAttackThenDance, playDance: () => playLoop(ANIM_DANCE) };
