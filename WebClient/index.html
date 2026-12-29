@@ -289,11 +289,11 @@
       padding: 0 12px;
     }
     .mascot-rail {
-      width: 220px;
+      width: 280px;
       flex-shrink: 0;
       position: sticky;
-      top: 120px;
-      padding-top: 14px;
+      top: 112px;
+      padding-top: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -301,8 +301,8 @@
     }
     .mascot-stage {
       position: relative;
-      width: 220px;
-      height: 360px;
+      width: 280px;
+      height: 440px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -716,9 +716,9 @@
           exposure="1.18"
           interaction-prompt="none"
           bounds="tight"
-          camera-orbit="0deg 78deg 148%"
-          min-camera-orbit="auto 45deg 148%"
-          max-camera-orbit="auto 98deg 148%"
+          camera-orbit="0deg 78deg 122%"
+          min-camera-orbit="auto 45deg 122%"
+          max-camera-orbit="auto 98deg 122%"
           field-of-view="38deg"
         ></model-viewer>
       </div>
@@ -2408,7 +2408,7 @@ function toggleMascot(show) {
       if (appOpen && railShown) {
         curYaw += (tgtYaw - curYaw) * 0.085;
         curPitch += (tgtPitch - curPitch) * 0.085;
-        viewer.cameraOrbit = `${curYaw.toFixed(2)}deg ${curPitch.toFixed(2)}deg 148%`;
+        viewer.cameraOrbit = `${curYaw.toFixed(2)}deg ${curPitch.toFixed(2)}deg 122%`;
       }
     }
     requestAnimationFrame(trackLoop);
@@ -2448,7 +2448,7 @@ function toggleMascot(show) {
     bolt.style.top = `${sy}px`;
     document.body.appendChild(bolt);
 
-    const dur = 380;
+    const dur = 210;
     const startT = performance.now();
     const ctrlX = (sx + ex) * 0.5;
     const ctrlY = Math.min(sy, ey) - 38; // Đường bay hơi cong lên cho đẹp
@@ -2519,8 +2519,8 @@ function toggleMascot(show) {
       viewer.currentTime = 0;
       viewer.play({ repetitions: 1 });
     }
-    // Trễ 120ms cho đúng nhịp há miệng + 380ms bay = tổng 500ms tới lúc đạn chạm nút
-    setTimeout(() => shootPurpleOrb(targetEl, onImpact), 120);
+    // Trễ 80ms vung miệng + 210ms đạn bay nhanh = tổng ~290ms tới lúc kích hoạt nút
+    setTimeout(() => shootPurpleOrb(targetEl, onImpact), 80);
 
     const onAtkDone = () => {
       viewer.removeEventListener('finished', onAtkDone);
