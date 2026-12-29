@@ -326,6 +326,48 @@
       position: relative;
       z-index: 2;
     }
+    /* === BARON PURPLE PLASMA ATTACK VFX === */
+    .baron-bolt {
+      position: fixed;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #FAF5FF 0%, #D8B4FE 36%, #9333EA 72%, rgba(88, 28, 135, 0) 100%);
+      box-shadow: 0 0 14px 5px rgba(192, 132, 252, 0.9), 0 0 32px 10px rgba(147, 51, 234, 0.6);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      will-change: left, top, transform, opacity;
+    }
+    .baron-spark {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #F3E8FF 0%, #A855F7 65%, rgba(147, 51, 234, 0) 100%);
+      box-shadow: 0 0 8px 3px rgba(168, 85, 247, 0.7);
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: transform 320ms ease-out, opacity 320ms ease-out;
+    }
+    .baron-impact {
+      position: fixed;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid #E9D5FF;
+      background: radial-gradient(circle, rgba(216, 180, 254, 0.78) 0%, rgba(147, 51, 234, 0.35) 55%, rgba(147, 51, 234, 0) 100%);
+      box-shadow: 0 0 20px 6px rgba(168, 85, 247, 0.85);
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: baronImpactPop 420ms ease-out forwards;
+    }
+    @keyframes baronImpactPop {
+      0%   { transform: translate(-50%, -50%) scale(0.35); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; }
+    }
     .mascot-aura {
       position: absolute;
       width: 170px;
@@ -2162,12 +2204,14 @@ function toggleMascot(show) {
   const ANIM_CEREMONY = 'AS_BaronNashorCombineCeremony';
   const ANIM_DANCE = 'AS_BaronNashorYordleDance';
   const ANIM_WALK = 'AS_BaronNashorYordleWalk';
+  const ANIM_ATTACK = 'AS_BaronNashorYordleAttack1';
   const ANIM_IDLE = 'AS_BaronNashorYordleIdle1';
 
   let loaded = false;
   let pendingEntrance = false;
   let walkTimer = null;
   let danceTimer = null;
+  let attackTimer = null;
 
   function playLoop(name) {
     if (!loaded) return;
@@ -2301,7 +2345,125 @@ function toggleMascot(show) {
   }
   requestAnimationFrame(trackLoop);
 
-  window.Baron3D = { playEntrance, playWalkThenDance, playDance: () => playLoop(ANIM_DANCE) };
+  // Bắn đốm sáng tím từ miệng Baron tới đúng vị trí nút vừa bấm
+  function shootPurpleOrb(targetEl) {
+    if (!targetEl || reduced) return;
+    const bRect = viewer.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    if (bRect.width === 0 || tRect.width === 0) return;
+
+    const sx = bRect.left + bRect.width * 0.56;
+    const sy = bRect.top + bRect.height * 0.30;
+    const ex = tRect.left + tRect.width * 0.5;
+    const ey = tRect.top + tRect.height * 0.5;
+
+    // Xoay nhẹ mặt Baron hướng về nút mục tiêu
+    if (!isDragging && performance.now() >= dragCooldownUntil) {
+      const nx = Math.max(-1, Math.min(1, (ex - sx) / (window.innerWidth * 0.55)));
+      const ny = Math.max(-1, Math.min(1, (ey - sy) / (window.innerHeight * 0.55)));
+      tgtYaw = -nx * 36;
+      tgtPitch = 78 - ny * 14;
+      mouseMovedRecently = true;
+    }
+
+    const bolt = document.createElement('div');
+    bolt.className = 'baron-bolt';
+    bolt.style.left = `${sx}px`;
+    bolt.style.top = `${sy}px`;
+    document.body.appendChild(bolt);
+
+    const dur = 400;
+    const startT = performance.now();
+    const ctrlX = (sx + ex) * 0.5;
+    const ctrlY = Math.min(sy, ey) - 38; // Đường bay hơi cong lên cho đẹp
+    let lastSpark = 0;
+
+    function step(now) {
+      const p = Math.min(1, (now - startT) / dur);
+      const ease = 1 - Math.pow(1 - p, 2);
+      const inv = 1 - ease;
+      const x = inv * inv * sx + 2 * inv * ease * ctrlX + ease * ease * ex;
+      const y = inv * inv * sy + 2 * inv * ease * ctrlY + ease * ease * ey;
+      bolt.style.left = `${x}px`;
+      bolt.style.top = `${y}px`;
+      const scale = 1 + Math.sin(p * Math.PI) * 0.45;
+      bolt.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+
+      if (now - lastSpark > 42) {
+        lastSpark = now;
+        const sp = document.createElement('div');
+        sp.className = 'baron-spark';
+        sp.style.left = `${x}px`;
+        sp.style.top = `${y}px`;
+        document.body.appendChild(sp);
+        requestAnimationFrame(() => {
+          sp.style.opacity = '0';
+          sp.style.transform = 'translate(-50%, -50%) scale(0.2)';
+        });
+        setTimeout(() => sp.remove(), 340);
+      }
+
+      if (p < 1) {
+        requestAnimationFrame(step);
+      } else {
+        bolt.remove();
+        const imp = document.createElement('div');
+        imp.className = 'baron-impact';
+        imp.style.left = `${ex}px`;
+        imp.style.top = `${ey}px`;
+        document.body.appendChild(imp);
+        setTimeout(() => imp.remove(), 440);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function playAttackThenDance(targetEl) {
+    if (!loaded) return;
+    if (document.getElementById('mascotRail')?.style.display === 'none') return;
+    const railRect = viewer.getBoundingClientRect();
+    if (railRect.width === 0 || railRect.height === 0) return;
+
+    clearTimeout(walkTimer);
+    clearTimeout(danceTimer);
+    clearTimeout(attackTimer);
+    stage.classList.remove('walking');
+
+    const avail = viewer.availableAnimations || [];
+    if (avail.includes(ANIM_ATTACK)) {
+      viewer.animationCrossfadeDuration = 150;
+      viewer.animationName = ANIM_ATTACK;
+      viewer.currentTime = 0;
+      viewer.play({ repetitions: 1 });
+    }
+    // Trễ 180ms cho đúng nhịp há miệng bắn đạn rồi mới phóng tia sáng tím
+    setTimeout(() => shootPurpleOrb(targetEl), 180);
+
+    const onAtkDone = () => {
+      viewer.removeEventListener('finished', onAtkDone);
+      clearTimeout(attackTimer);
+      playLoop(ANIM_DANCE);
+    };
+    viewer.addEventListener('finished', onAtkDone);
+    attackTimer = setTimeout(() => {
+      viewer.removeEventListener('finished', onAtkDone);
+      playLoop(ANIM_DANCE);
+    }, 1150);
+  }
+
+  // Bắt mọi cú bấm nút trong App (TRỪ các nút trên thanh Dashboard / navBar / header / nút ẩn Baron)
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button, .pill');
+    if (!btn) return;
+    if (document.getElementById('appShell')?.style.display === 'none') return;
+    if (btn.closest('#navBar') || btn.closest('.topbar') || btn.closest('.mascot-rail') || btn.closest('.mascot-reopen-btn')) {
+      return;
+    }
+    if (btn.disabled) return;
+    playAttackThenDance(btn);
+  }, true);
+
+  window.Baron3D = { playEntrance, playWalkThenDance, playAttackThenDance, playDance: () => playLoop(ANIM_DANCE) };
 })();
 </script>
 </body>
