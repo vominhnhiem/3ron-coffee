@@ -289,11 +289,11 @@
       padding: 0 12px;
     }
     .mascot-rail {
-      width: 210px;
+      width: 220px;
       flex-shrink: 0;
       position: sticky;
-      top: 132px;
-      padding-top: 18px;
+      top: 120px;
+      padding-top: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -301,8 +301,8 @@
     }
     .mascot-stage {
       position: relative;
-      width: 210px;
-      height: 320px;
+      width: 220px;
+      height: 360px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -325,6 +325,14 @@
       --poster-color: transparent;
       position: relative;
       z-index: 2;
+      outline: none !important;
+      border: none !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mascot-stage model-viewer:focus,
+    .mascot-stage model-viewer:focus-visible {
+      outline: none !important;
+      box-shadow: none !important;
     }
     /* === BARON PURPLE PLASMA ATTACK VFX === */
     .baron-bolt {
@@ -692,9 +700,8 @@
   </nav>
 
   <div class="app-body">
-    <!-- MASCOT 3D BARON THẬT (GLB + ANIMATION: COMBINE CEREMONY -> DANCE -> WALK KHI ĐỔI TAB) -->
+    <!-- MASCOT 3D BARON THẬT (GLB + ANIMATION: COMBINE CEREMONY -> DANCE -> WALK -> ATTACK) -->
     <aside id="mascotRail" class="mascot-rail" aria-label="Mô hình Baron 3D">
-      <button type="button" class="mascot-hide-btn" title="Ẩn" aria-label="Ẩn mô hình 3D" onclick="toggleMascot(false)">✕</button>
       <div id="mascotStage" class="mascot-stage" title="Kéo chuột để xoay Baron 3D">
         <div class="mascot-aura"></div>
         <model-viewer
@@ -703,12 +710,16 @@
           alt="Baron Nashor 3D"
           camera-controls
           disable-zoom
-          auto-rotate-delay="4000"
+          disable-pan
+          disable-tap
           shadow-intensity="0.85"
           exposure="1.18"
           interaction-prompt="none"
-          camera-orbit="0deg 78deg 105%"
-          field-of-view="32deg"
+          bounds="tight"
+          camera-orbit="0deg 78deg 148%"
+          min-camera-orbit="auto 45deg 148%"
+          max-camera-orbit="auto 98deg 148%"
+          field-of-view="38deg"
         ></model-viewer>
       </div>
     </aside>
@@ -2257,7 +2268,7 @@ function toggleMascot(show) {
   if (!viewer || !stage) return;
 
   if (localStorage.getItem('mz_mascot_hidden') === '1') {
-    toggleMascot(false);
+    localStorage.removeItem('mz_mascot_hidden');
   }
 
   const ANIM_CEREMONY = 'AS_BaronNashorCombineCeremony';
@@ -2397,7 +2408,7 @@ function toggleMascot(show) {
       if (appOpen && railShown) {
         curYaw += (tgtYaw - curYaw) * 0.085;
         curPitch += (tgtPitch - curPitch) * 0.085;
-        viewer.cameraOrbit = `${curYaw.toFixed(2)}deg ${curPitch.toFixed(2)}deg 105%`;
+        viewer.cameraOrbit = `${curYaw.toFixed(2)}deg ${curPitch.toFixed(2)}deg 148%`;
       }
     }
     requestAnimationFrame(trackLoop);
