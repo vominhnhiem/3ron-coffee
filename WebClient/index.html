@@ -581,6 +581,40 @@
       .topbar { padding: 10px 14px; }
       .container { padding: 14px; }
     }
+    /* === MATERIAL 24H RADIAL CLOCK DEMO TIME PICKER === */
+    .dc-modal{max-width:410px;overflow:hidden}
+    .dc-hero{background:linear-gradient(135deg,#2A1A10 0%,#3F281A 100%);color:#FFF;padding:18px 20px 16px;text-align:center;position:relative}
+    .dc-top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px}
+    .dc-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px}
+    .dc-pill.live{background:rgba(27,127,76,.22);color:#A7F3D0;border:1px solid rgba(52,211,153,.35)}
+    .dc-pill.sim{background:rgba(217,119,6,.28);color:#FDE68A;border:1px solid rgba(251,191,36,.45)}
+    .dc-close{background:rgba(255,255,255,.1);color:#FFF;border:none;width:30px;height:30px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;transition:background .15s}
+    .dc-close:hover{background:rgba(255,255,255,.22)}
+    .dc-digital{display:inline-flex;align-items:baseline;justify-content:center;gap:4px;font-variant-numeric:tabular-nums;user-select:none}
+    .dc-seg{background:transparent;border:none;color:rgba(255,255,255,.46);font-size:52px;font-weight:700;line-height:1;padding:4px 8px;border-radius:12px;cursor:pointer;transition:color .18s,background .18s;font-family:inherit}
+    .dc-seg:hover{color:rgba(255,255,255,.82);background:rgba(255,255,255,.08)}
+    .dc-seg.active{color:#FFF;background:rgba(255,255,255,.14)}
+    .dc-seg:focus-visible{outline:2px solid #FDE68A;outline-offset:2px}
+    .dc-colon{font-size:46px;font-weight:600;color:rgba(255,255,255,.45);line-height:1}
+    .dc-mode-hint{font-size:11.5px;color:rgba(255,255,255,.68);margin-top:6px}
+    .dc-body{padding:16px 20px 14px;background:#FFF}
+    .dc-date-row{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+    .dc-date-row input[type="date"]{flex:1;height:38px;border-radius:10px;border:1px solid var(--border);padding:0 10px;font-size:13.5px;font-weight:600;color:var(--espresso);background:#FBF8F5}
+    .dc-chip-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:14px}
+    .dc-chip{background:#FBF6F1;border:1px solid #E5D9CC;color:#4A3222;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+    .dc-chip:hover{background:#1B7F4C;border-color:#1B7F4C;color:#FFF}
+    .dc-dial-wrap{display:flex;justify-content:center;align-items:center;padding:4px 0}
+    .dc-dial{position:relative;width:244px;height:244px;border-radius:50%;background:#F3EFEA;border:1px solid #E8DFD5;touch-action:none;user-select:none;cursor:pointer;box-shadow:inset 0 2px 8px rgba(42,26,16,.06)}
+    .dc-center-dot{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:#1B7F4C;transform:translate(-50%,-50%);z-index:4;pointer-events:none}
+    .dc-hand{position:absolute;left:50%;top:50%;width:2px;background:#1B7F4C;transform-origin:50% 100%;z-index:2;pointer-events:none;transition:transform .16s cubic-bezier(.22,1,.36,1),height .16s cubic-bezier(.22,1,.36,1)}
+    .dc-dial.dragging .dc-hand{transition:none}
+    .dc-knob{position:absolute;left:50%;top:0;width:36px;height:36px;border-radius:50%;background:#1B7F4C;transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(27,127,76,.35);display:flex;align-items:center;justify-content:center}
+    .dc-knob::after{content:'';width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55);display:none}
+    .dc-dial.minute-fine .dc-knob::after{display:block}
+    .dc-tick{position:absolute;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#2A1A10;transform:translate(-50%,-50%);z-index:3;pointer-events:none;transition:color .12s;font-variant-numeric:tabular-nums}
+    .dc-tick.inner{font-size:12px;font-weight:500;color:#7C6A5B;width:30px;height:30px}
+    .dc-tick.selected{color:#FFF !important;font-weight:700}
+    @media (prefers-reduced-motion:reduce){.dc-hand,.dc-seg,.dc-chip{transition:none}}
   </style>
 </head>
 <body>
@@ -1109,22 +1143,43 @@
   <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('textModal')">Đóng</button></div>
 </div></div>
 
-<div id="demoTimeModal" class="modal-bg"><div class="modal" style="max-width:480px">
-  <div class="modal-head"><strong>⏱ Chế độ Demo Giả lập Thời gian</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('demoTimeModal')">✕</button></div>
-  <div class="modal-body">
-    <div id="demoTimeStatusBox" style="padding:10px 12px;border-radius:10px;background:var(--cream);font-size:13px;margin-bottom:12px"></div>
-    <div class="field">
-      <label>Chọn ngày &amp; giờ giả lập (UTC+7)</label>
-      <input id="mDemoDateTime" type="datetime-local">
+<div id="demoTimeModal" class="modal-bg"><div class="modal dc-modal">
+  <div class="dc-hero">
+    <div class="dc-top-row">
+      <span id="demoTimeStatusBox" class="dc-pill live">Giờ thật (UTC+7)</span>
+      <button type="button" class="dc-close" aria-label="Đóng hộp thoại giả lập giờ" onclick="closeModal('demoTimeModal')">✕</button>
     </div>
-    <div style="font-size:12px;color:var(--muted);line-height:1.5">
-      • Khi <strong>TẮT</strong>: Mọi chức năng chạy 100% theo thời gian thật (chặn tạo ca quá khứ, chặn Check-in sai ngày/giờ).<br>
-      • Khi <strong>BẬT</strong>: Toàn bộ thiết bị dùng chung mốc thời gian giả lập này để dễ demo đi trễ, nghỉ giữa chừng.
+    <div class="dc-digital" role="group" aria-label="Chọn giờ và phút giả lập">
+      <button type="button" id="dcBtnHour" class="dc-seg active" aria-label="Chọn giờ" onclick="setDemoClockMode('hour')" onkeydown="onDemoSegKey(event,'hour')">09</button>
+      <span class="dc-colon">:</span>
+      <button type="button" id="dcBtnMin" class="dc-seg" aria-label="Chọn phút" onclick="setDemoClockMode('minute')" onkeydown="onDemoSegKey(event,'minute')">00</button>
+    </div>
+    <div id="dcModeHint" class="dc-mode-hint">Xoay hoặc chạm mặt đồng hồ để chọn Giờ (vòng ngoài 1–12, vòng trong 13–00)</div>
+  </div>
+  <div class="dc-body">
+    <input type="hidden" id="mDemoDateTime">
+    <div class="dc-date-row">
+      <input id="mDemoDate" type="date" aria-label="Ngày giả lập" onchange="syncDemoDateTimeInput()">
+      <button type="button" class="dc-chip" onclick="shiftDemoDateDays(0)">Hôm nay</button>
+      <button type="button" class="dc-chip" onclick="shiftDemoDateDays(1)">+1 ngày</button>
+    </div>
+    <div class="dc-dial-wrap">
+      <div id="dcDial" class="dc-dial" role="slider" aria-label="Mặt đồng hồ chọn giờ giả lập">
+        <div class="dc-center-dot"></div>
+        <div id="dcHand" class="dc-hand"><div class="dc-knob"></div></div>
+        <div id="dcTicks"></div>
+      </div>
+    </div>
+    <div class="dc-chip-row" aria-label="Mốc giờ demo nhanh">
+      <button type="button" class="dc-chip" onclick="applyDemoPreset(6,5)">Ca 1 • 06:05</button>
+      <button type="button" class="dc-chip" onclick="applyDemoPreset(12,15)">Ca 2 • 12:15</button>
+      <button type="button" class="dc-chip" onclick="applyDemoPreset(17,0)">Ca 3 • 17:00</button>
+      <button type="button" class="dc-chip" onclick="nudgeDemoMinutes(15)">+15 phút</button>
     </div>
   </div>
-  <div class="modal-foot">
-    <button class="btn btn-outline" onclick="setDemoTime(false)">Tắt (Về giờ thật)</button>
-    <button class="btn btn-primary" onclick="setDemoTime(true)">Bật giả lập</button>
+  <div class="modal-foot" style="justify-content:space-between">
+    <button type="button" class="btn btn-outline" onclick="setDemoTime(false)">Về giờ thật</button>
+    <button type="button" class="btn btn-primary" onclick="setDemoTime(true)">Bật giả lập</button>
   </div>
 </div></div>
 
@@ -1821,19 +1876,184 @@ function renderDemoClockBanner() {
   }
 }
 
+// === ĐỒNG HỒ RADIAL 24H CHO CHẾ ĐỘ DEMO GIẢ LẬP THỜI GIAN ===
+const demoClock = { hour: 9, minute: 0, mode: 'hour', dragging: false, bound: false };
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+// Đồng bộ giá trị ngày + giờ/phút vào input ẩn mDemoDateTime (định dạng yyyy-MM-ddTHH:mm)
+function syncDemoDateTimeInput() {
+  const dateVal = document.getElementById('mDemoDate')?.value || getRealVnIsoMinute().slice(0, 10);
+  const hidden = document.getElementById('mDemoDateTime');
+  if (hidden) hidden.value = `${dateVal}T${pad2(demoClock.hour)}:${pad2(demoClock.minute)}`;
+  const bh = document.getElementById('dcBtnHour');
+  const bm = document.getElementById('dcBtnMin');
+  if (bh) { bh.textContent = pad2(demoClock.hour); bh.classList.toggle('active', demoClock.mode === 'hour'); }
+  if (bm) { bm.textContent = pad2(demoClock.minute); bm.classList.toggle('active', demoClock.mode === 'minute'); }
+}
+
+// Chuyển qua lại giữa chế độ chọn Giờ (24h 2 vòng) và chọn Phút (00-59)
+function setDemoClockMode(mode) {
+  demoClock.mode = mode === 'minute' ? 'minute' : 'hour';
+  const hint = document.getElementById('dcModeHint');
+  if (hint) {
+    hint.textContent = demoClock.mode === 'hour'
+      ? 'Xoay hoặc chạm mặt đồng hồ để chọn Giờ (vòng ngoài 1–12, vòng trong 13–00)'
+      : 'Xoay hoặc chạm mặt đồng hồ để chọn Phút (00–59)';
+  }
+  syncDemoDateTimeInput();
+  renderDemoClockFace();
+}
+
+// Vẽ các số trên mặt đồng hồ 24h và xoay kim chỉ tới mốc đang chọn
+function renderDemoClockFace() {
+  const dial = document.getElementById('dcDial');
+  const ticksEl = document.getElementById('dcTicks');
+  const hand = document.getElementById('dcHand');
+  if (!dial || !ticksEl || !hand) return;
+
+  const cx = 122, cy = 122, rOuter = 96, rInner = 62;
+  let html = '';
+  let angleDeg = 0, handLen = rOuter;
+
+  if (demoClock.mode === 'hour') {
+    dial.classList.remove('minute-fine');
+    const outerHours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    const innerHours = [0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+    outerHours.forEach((h, i) => {
+      const rad = (i * 30 - 90) * Math.PI / 180;
+      const x = cx + rOuter * Math.cos(rad);
+      const y = cy + rOuter * Math.sin(rad);
+      html += `<span class="dc-tick${demoClock.hour === h ? ' selected' : ''}" style="left:${x}px;top:${y}px">${h}</span>`;
+    });
+    innerHours.forEach((h, i) => {
+      const rad = (i * 30 - 90) * Math.PI / 180;
+      const x = cx + rInner * Math.cos(rad);
+      const y = cy + rInner * Math.sin(rad);
+      const lbl = h === 0 ? '00' : String(h);
+      html += `<span class="dc-tick inner${demoClock.hour === h ? ' selected' : ''}" style="left:${x}px;top:${y}px">${lbl}</span>`;
+    });
+    const isInner = demoClock.hour === 0 || demoClock.hour >= 13;
+    angleDeg = (demoClock.hour % 12) * 30;
+    handLen = isInner ? rInner : rOuter;
+  } else {
+    for (let i = 0; i < 12; i++) {
+      const m = i * 5;
+      const rad = (i * 30 - 90) * Math.PI / 180;
+      const x = cx + rOuter * Math.cos(rad);
+      const y = cy + rOuter * Math.sin(rad);
+      html += `<span class="dc-tick${demoClock.minute === m ? ' selected' : ''}" style="left:${x}px;top:${y}px">${pad2(m)}</span>`;
+    }
+    angleDeg = demoClock.minute * 6;
+    handLen = rOuter;
+    dial.classList.toggle('minute-fine', demoClock.minute % 5 !== 0);
+  }
+
+  ticksEl.innerHTML = html;
+  hand.style.height = handLen + 'px';
+  hand.style.transform = `translate(-50%, -100%) rotate(${angleDeg}deg)`;
+}
+
+// Tính góc & bán kính từ vị trí con trỏ để cập nhật giờ/phút mượt theo thao tác chạm hoặc kéo
+function updateDemoClockFromPointer(ev) {
+  const dial = document.getElementById('dcDial');
+  if (!dial) return;
+  const rect = dial.getBoundingClientRect();
+  const dx = ev.clientX - (rect.left + rect.width / 2);
+  const dy = ev.clientY - (rect.top + rect.height / 2);
+  const dist = Math.hypot(dx, dy);
+  let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+  if (deg < 0) deg += 360;
+
+  if (demoClock.mode === 'hour') {
+    const idx = Math.round(deg / 30) % 12;
+    const isInner = dist < rect.width * 0.32;
+    demoClock.hour = isInner ? (idx === 0 ? 0 : idx + 12) : (idx === 0 ? 12 : idx);
+  } else {
+    demoClock.minute = Math.round(deg / 6) % 60;
+  }
+  syncDemoDateTimeInput();
+  renderDemoClockFace();
+}
+
+// Gắn sự kiện kéo/chạm 1 lần cho mặt đồng hồ
+function ensureDemoClockBound() {
+  if (demoClock.bound) return;
+  const dial = document.getElementById('dcDial');
+  if (!dial) return;
+  demoClock.bound = true;
+  dial.addEventListener('pointerdown', (ev) => {
+    demoClock.dragging = true;
+    dial.classList.add('dragging');
+    dial.setPointerCapture?.(ev.pointerId);
+    updateDemoClockFromPointer(ev);
+  });
+  dial.addEventListener('pointermove', (ev) => {
+    if (demoClock.dragging) updateDemoClockFromPointer(ev);
+  });
+  const endDrag = () => {
+    if (!demoClock.dragging) return;
+    demoClock.dragging = false;
+    dial.classList.remove('dragging');
+    if (demoClock.mode === 'hour') setDemoClockMode('minute');
+  };
+  dial.addEventListener('pointerup', endDrag);
+  dial.addEventListener('pointercancel', endDrag);
+}
+
+// Hỗ trợ phím mũi tên Lên/Xuống (WCAG 2.2 AA không phụ thuộc thao tác kéo)
+function onDemoSegKey(ev, part) {
+  if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+  ev.preventDefault();
+  const delta = ev.key === 'ArrowUp' ? 1 : -1;
+  if (part === 'hour') demoClock.hour = (demoClock.hour + delta + 24) % 24;
+  else demoClock.minute = (demoClock.minute + delta + 60) % 60;
+  demoClock.mode = part;
+  syncDemoDateTimeInput();
+  renderDemoClockFace();
+}
+
+// Chọn nhanh mốc giờ demo theo 3 ca hoặc cộng thêm phút
+function applyDemoPreset(h, m) {
+  demoClock.hour = h;
+  demoClock.minute = m;
+  syncDemoDateTimeInput();
+  renderDemoClockFace();
+}
+function nudgeDemoMinutes(delta) {
+  const total = (demoClock.hour * 60 + demoClock.minute + delta + 1440) % 1440;
+  demoClock.hour = Math.floor(total / 60);
+  demoClock.minute = total % 60;
+  syncDemoDateTimeInput();
+  renderDemoClockFace();
+}
+function shiftDemoDateDays(offsetDays) {
+  const base = new Date(Date.now() + (7 * 3600 + offsetDays * 86400) * 1000);
+  const inp = document.getElementById('mDemoDate');
+  if (inp) inp.value = base.toISOString().slice(0, 10);
+  syncDemoDateTimeInput();
+}
+
 // Mở hộp thoại cài đặt Chế độ Giả lập thời gian (chỉ Quản lý / Lãnh đạo)
 function openDemoTimeModal() {
   const enabled = !!(state.data && state.data.demoTimeEnabled && state.data.demoDateTime);
   const box = document.getElementById('demoTimeStatusBox');
   if (box) {
-    box.innerHTML = enabled
-      ? `Trạng thái: <strong style="color:#B45309">ĐANG GIẢ LẬP (${esc(state.data.demoDateTime.replace('T', ' '))})</strong>`
-      : 'Trạng thái: <strong style="color:#1B7F4C">Đang chạy thời gian thật (UTC+7)</strong>';
+    box.className = 'dc-pill ' + (enabled ? 'sim' : 'live');
+    box.textContent = enabled
+      ? `ĐANG GIẢ LẬP • ${state.data.demoDateTime.replace('T', ' ')}`
+      : 'Đang chạy giờ thật (UTC+7)';
   }
-  const inp = document.getElementById('mDemoDateTime');
-  if (inp) {
-    inp.value = enabled ? state.data.demoDateTime.slice(0, 16) : getRealVnIsoMinute();
-  }
+  const iso = enabled ? state.data.demoDateTime.slice(0, 16) : getRealVnIsoMinute();
+  const [datePart, timePart] = iso.split('T');
+  const [hh, mm] = (timePart || '09:00').split(':').map(Number);
+  demoClock.hour = Number.isFinite(hh) ? hh : 9;
+  demoClock.minute = Number.isFinite(mm) ? mm : 0;
+  demoClock.mode = 'hour';
+  const dateInp = document.getElementById('mDemoDate');
+  if (dateInp) dateInp.value = datePart || getRealVnIsoMinute().slice(0, 10);
+  ensureDemoClockBound();
+  setDemoClockMode('hour');
   openModal('demoTimeModal');
 }
 
@@ -1844,6 +2064,7 @@ function getRealVnIsoMinute() {
 
 // Gửi lệnh bật/tắt Chế độ Giả lập thời gian lên Server (đồng bộ realtime mọi thiết bị)
 function setDemoTime(enable) {
+  syncDemoDateTimeInput();
   const val = document.getElementById('mDemoDateTime')?.value || getRealVnIsoMinute();
   if (enable && !val) {
     toast('Vui lòng chọn ngày giờ giả lập.', true);
