@@ -92,14 +92,17 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Cho biết WebSocket Server hiện đang bật mã hóa wss:// TLS hay chưa
     public boolean isTlsActive() {
         return tlsActive;
     }
 
+    // Lấy khóa đồng bộ riêng theo từng shiftId (giảm nghẽn so với khóa toàn cục)
     private Object lockForShift(int shiftId) {
         return shiftLocks.computeIfAbsent(shiftId > 0 ? shiftId : 0, k -> new Object());
     }
 
+    // Dừng Thread Pool, bộ gửi Email và đóng kết nối CSDL an toàn
     @Override
     public void stop(int timeout) throws InterruptedException {
         workerPool.shutdownNow();
@@ -111,6 +114,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Ghi log khi WebSocket Server bắt đầu lắng nghe kèm danh sách IP LAN
     @Override
     public void onStart() {
         String proto = tlsActive ? "wss://" : "ws://";
@@ -118,6 +122,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         log("IP LAN/Wi-Fi để máy khác kết nối: " + String.join(", ", getLanIpAddresses()));
     }
 
+    // Xử lý khi thiết bị mới mở kết nối WebSocket (kiểm tra chống DoS theo IP)
     @Override
     public void onOpen(WebSocket conn, ClientHandshake handshake) {
         String remoteIp = safeRemoteIp(conn);
@@ -141,6 +146,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         notifyClientsChanged();
     }
 
+    // Dọn phiên khi Client ngắt kết nối và báo đồng bộ số người online
     @Override
     public void onClose(WebSocket conn, int code, String reason, boolean remote) {
         User u = sessions.remove(conn);
@@ -155,11 +161,13 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Ghi nhận lỗi kết nối WebSocket
     @Override
     public void onError(WebSocket conn, Exception ex) {
         log("Lỗi WebSocket: " + ex.getMessage());
     }
 
+    // Nhận gói tin JSON từ mạng và đẩy sang Thread Pool xử lý (không nghẽn Selector)
     @Override
     public void onMessage(WebSocket conn, String rawJson) {
         try {
@@ -514,6 +522,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Gửi email thông báo nền nếu có cấu hình SMTP trong db.properties
     private void notifyEmailIfAvailable(String email, String subject, String body) {
         if (email != null && !email.isBlank()) {
             emailNotifier.sendAsync(email, subject, body);
@@ -636,6 +645,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         return d;
     }
 
+    // Dò tất cả địa chỉ IPv4 Wi-Fi/LAN thực của máy chủ
     public static List<String> getLanIpAddresses() {
         List<String> ips = new ArrayList<>();
         try {
@@ -664,6 +674,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         return ips;
     }
 
+    // Gắn mốc thời gian HH:mm:ss rồi đẩy dòng log lên giao diện Server
     private void log(String text) {
         String line = "[" + LocalTime.now().format(TIME_FMT) + "] " + text;
         if (uiListener != null) {
@@ -671,6 +682,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         }
     }
 
+    // Tổng hợp danh sách Client đã đăng nhập để cập nhật bảng thiết bị online
     private void notifyClientsChanged() {
         if (uiListener == null) return;
         List<String> items = new ArrayList<>();
@@ -682,6 +694,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         uiListener.onClientsChanged(items);
     }
 
+    // Lấy IP Client an toàn, tránh NullPointerException khi rớt mạng đột ngột
     private static String safeRemoteIp(WebSocket conn) {
         if (conn == null || conn.getRemoteSocketAddress() == null || conn.getRemoteSocketAddress().getAddress() == null) {
             return "unknown";

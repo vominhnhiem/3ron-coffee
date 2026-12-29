@@ -65,6 +65,7 @@ public class SqlServerShiftStore implements ShiftStore {
         this.config = config;
     }
 
+    // Trả nhãn mô tả nguồn dữ liệu đang dùng (SQL Server hoặc Demo RAM)
     @Override
     public String getStorageLabel() {
         return "SQL Server (" + config.host + ":" + config.port + "/" + config.database + ")";
@@ -94,6 +95,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return sharedConn;
     }
 
+    // Đóng và hủy kết nối JDBC dùng chung khi gặp lỗi đứt mạng SQL
     private void invalidateSharedConnection() {
         if (sharedConn != null) {
             try {
@@ -104,6 +106,7 @@ public class SqlServerShiftStore implements ShiftStore {
         }
     }
 
+    // Đóng kết nối CSDL khi dừng Server để giải phóng tài nguyên
     @Override
     public void close() {
         synchronized (dbLock) {
@@ -313,6 +316,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Chuyển 1 dòng ResultSet SQL thành đối tượng User
     private static User mapUser(ResultSet rs) throws SQLException {
         Integer branchId = rs.getObject("BranchId") == null ? null : rs.getInt("BranchId");
         Integer posId = rs.getObject("PositionId") == null ? null : rs.getInt("PositionId");
@@ -343,6 +347,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return loaded;
     }
 
+    // Tải danh mục vị trí làm việc 1 lần rồi giữ cache trên RAM
     private List<OptionItem> loadPositionsCached(Connection conn) throws Exception {
         List<OptionItem> existing = cachedPositions;
         if (existing != null) {
@@ -365,6 +370,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return loadDashboardData(requester, onlineClients, 1, 30);
     }
 
+    // Tải gói dữ liệu tổng hợp Dashboard theo quyền người dùng và phân trang
     @Override
     public DashboardData loadDashboardData(User requester, int onlineClients, int page, int pageSize) throws Exception {
         DashboardData d = loadDashboardDataInternal(requester, onlineClients, false);
@@ -372,6 +378,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return d;
     }
 
+    // Nạp thêm dữ liệu V2 (chấm công, đổi ca, nhân sự, thông báo) và phân trang Audit Log
     private void applyV2ListsAndPagination(User requester, DashboardData d, int page, int pageSize) throws Exception {
         int safePage = Math.max(1, page);
         int safeSize = Math.max(5, Math.min(100, pageSize));
@@ -610,6 +617,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return result;
     }
 
+    // Lọc dữ liệu snapshot trên RAM đúng theo vai trò (Nhân viên / Quản lý CN / Lãnh đạo)
     private DashboardData buildScopedDashboard(User requester, int onlineClients, SnapshotData snap) {
         DashboardData data = new DashboardData();
         data.onlineClients = onlineClients;
@@ -664,6 +672,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return data;
     }
 
+    // Truy vấn dữ liệu ca trực, đăng ký, lịch sử và khối lượng giờ làm theo phạm vi quyền
     private DashboardData loadDashboardDataInternal(User requester, int onlineClients, boolean includeAllRegs) throws Exception {
         return runRead(conn -> {
             DashboardData data = new DashboardData();
@@ -753,6 +762,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Lấy toàn bộ ca trực kèm số người đã duyệt và đang chờ duyệt
     private List<Shift> queryAllShifts(Connection conn) throws Exception {
         List<Shift> list = new ArrayList<>();
         try (PreparedStatement ps = conn.prepareStatement(SHIFT_SELECT_SQL); ResultSet rs = ps.executeQuery()) {
@@ -779,6 +789,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return list;
     }
 
+    // Chuyển 1 dòng ResultSet SQL thành đối tượng Registration
     private static Registration mapRegistration(ResultSet rs) throws SQLException {
         Registration reg = new Registration();
         reg.registrationId = rs.getInt("RegistrationId");
@@ -798,6 +809,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return reg;
     }
 
+    // Chuyển 1 dòng ResultSet SQL thành đối tượng HistoryLog
     private static HistoryLog mapHistory(ResultSet rs) throws SQLException {
         HistoryLog log = new HistoryLog();
         log.historyId = rs.getInt("HistoryId");
@@ -1588,6 +1600,7 @@ public class SqlServerShiftStore implements ShiftStore {
         }
     }
 
+    // Chấm công vào ca đã duyệt và tự động tính số phút đi trễ
     @Override
     public String checkIn(User actor, int registrationId, String note) throws Exception {
         return runTransaction(conn -> {
@@ -1641,6 +1654,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Chấm công tan ca, tự tính số giờ làm thực tế và ước tính lương
     @Override
     public String checkOut(User actor, int registrationId, String note) throws Exception {
         return runTransaction(conn -> {
@@ -1686,6 +1700,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Nhân viên tạo yêu cầu nhượng/đổi ca (đích danh hoặc mở cả chi nhánh)
     @Override
     public String createSwapRequest(User actor, int registrationId, Integer targetUserId, String reason) throws Exception {
         return runTransaction(conn -> {
@@ -1736,6 +1751,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Đồng nghiệp nhận ca nhượng (kiểm tra không bị trùng giờ với lịch hiện tại)
     @Override
     public String acceptSwapRequest(User actor, int swapId) throws Exception {
         return runTransaction(conn -> {
@@ -1796,6 +1812,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Quản lý/Lãnh đạo duyệt chuyển chủ sở hữu đơn đăng ký hoặc từ chối đổi ca
     @Override
     public String reviewSwapRequest(User actor, int swapId, boolean approve) throws Exception {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Nhân viên không có quyền duyệt đổi ca.");
@@ -1852,6 +1869,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Hủy yêu cầu đổi/nhượng ca khi chưa hoàn tất
     @Override
     public String cancelSwapRequest(User actor, int swapId) throws Exception {
         return runTransaction(conn -> {
@@ -1981,6 +1999,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Khóa hoặc mở khóa tài khoản nhân sự (không cho tự khóa chính mình)
     @Override
     public String toggleUserActive(User actor, int targetUserId, boolean active) throws Exception {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Nhân viên không có quyền khóa tài khoản.");
@@ -2008,6 +2027,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Đổi mật khẩu tài khoản hiện tại (xác thực mật khẩu cũ rồi băm Salt mới)
     @Override
     public String changePassword(User actor, String oldPassword, String newPassword) throws Exception {
         if (newPassword == null || newPassword.length() < 6) {
@@ -2034,6 +2054,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Nhân bản toàn bộ ca trực trong tuần nguồn sang tuần kế tiếp (+7 ngày)
     @Override
     public String cloneWeekShifts(User actor, String weekStartDate, Integer branchId) throws Exception {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được nhân bản lịch tuần.");
@@ -2095,6 +2116,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Tự động xếp nhân sự rảnh phù hợp nhất vào các slot ca còn trống
     @Override
     public String autoAssignShifts(User actor, Integer branchId) throws Exception {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được chạy Tự động xếp ca.");
@@ -2159,6 +2181,7 @@ public class SqlServerShiftStore implements ShiftStore {
         });
     }
 
+    // Mở chi nhánh mới (chỉ Lãnh đạo chuỗi) và xóa cache danh mục chi nhánh
     @Override
     public String createBranch(User actor, String branchCode, String branchName, String address) throws Exception {
         if (!"LANH_DAO".equals(actor.roleCode)) {
@@ -2196,6 +2219,7 @@ public class SqlServerShiftStore implements ShiftStore {
         return msg;
     }
 
+    // Đánh dấu toàn bộ thông báo của người dùng hiện tại là đã đọc
     @Override
     public String markNotificationsRead(User actor) throws Exception {
         return runTransaction(conn -> {

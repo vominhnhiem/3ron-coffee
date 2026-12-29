@@ -9,6 +9,7 @@ import java.util.List;
 // Điểm khởi chạy không giao diện (Headless) cho Render Free / Docker:
 // Chạy duy nhất 1 cổng WebSocket ($PORT) — giao diện Web FE được phục vụ riêng trên Vercel (Kiến trúc 3 tầng)
 public class CloudServerMain {
+    // Điểm khởi chạy chương trình
     public static void main(String[] args) throws Exception {
         DbConfig cfg = DbConfig.loadDefault();
 
@@ -34,11 +35,13 @@ public class CloudServerMain {
         }
 
         ShiftWebSocketServer ws = new ShiftWebSocketServer(bindPort, store, cfg, new ShiftWebSocketServer.ServerEventListener() {
+            // Ghi nhận log sự kiện từ WebSocket Server
             @Override
             public void onLog(String message) {
                 System.out.println(message);
             }
 
+            // Cập nhật danh sách thiết bị đang online khi có Client vào/ra
             @Override
             public void onClientsChanged(List<String> clientSummaries) {
                 System.out.println("[Online] " + clientSummaries.size() + " thiet bi");

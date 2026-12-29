@@ -58,14 +58,17 @@ public class WsMessage {
         this.action = action;
     }
 
+    // Chuyển đối tượng gói tin WsMessage sang chuỗi JSON
     public String toJson() {
         return GSON.toJson(this);
     }
 
+    // Giải mã chuỗi JSON nhận từ WebSocket thành đối tượng WsMessage
     public static WsMessage fromJson(String json) {
         return GSON.fromJson(json, WsMessage.class);
     }
 
+    // Tạo nhanh gói tin phản hồi kèm action, status và message
     public static WsMessage response(String action, String status, String message) {
         WsMessage m = new WsMessage(action);
         m.status = status;

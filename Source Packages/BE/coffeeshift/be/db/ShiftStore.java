@@ -14,6 +14,7 @@ public interface ShiftStore {
 
     DashboardData loadDashboardData(User requester, int onlineClients) throws Exception;
 
+    // Tải gói dữ liệu tổng hợp Dashboard theo quyền người dùng và phân trang
     default DashboardData loadDashboardData(User requester, int onlineClients, int page, int pageSize) throws Exception {
         return loadDashboardData(requester, onlineClients);
     }
@@ -84,6 +85,7 @@ public interface ShiftStore {
 
     String markNotificationsRead(User actor) throws Exception;
 
+    // Đóng kết nối CSDL khi dừng Server để giải phóng tài nguyên
     default void close() {
     }
 }

@@ -75,6 +75,7 @@ public class CoffeeCup3D extends StackPane {
         return new CoffeeCup3D(width, height, scale, interactive);
     }
 
+    // Dựng toàn bộ cụm mô hình 3D tách cà phê, đĩa lót, quai và ánh sáng
     private Group buildSceneGraph(double scale) {
         // 1. Chất liệu sứ kem, viền vàng caramel, cà phê espresso và crema latte
         PhongMaterial ceramicMat = new PhongMaterial(Color.web("#F7EFE6"));
@@ -215,6 +216,7 @@ public class CoffeeCup3D extends StackPane {
         return new Group(modelHolder, ambient, keyLight, rimLight);
     }
 
+    // Tạo 1 làn khói cà phê 3D bay lên và mờ dần
     private Sphere createSteamPuff(double x, double y, double z, double delaySec) {
         Sphere puff = new Sphere(4.6);
         PhongMaterial mat = new PhongMaterial(Color.rgb(255, 248, 240, 0.34));
@@ -249,6 +251,7 @@ public class CoffeeCup3D extends StackPane {
         return puff;
     }
 
+    // Bật hiệu ứng tự xoay tròn liên tục cho tách cà phê 3D
     private void startAutoSpin() {
         autoSpin = new RotateTransition(Duration.seconds(12), spinGroup);
         autoSpin.setAxis(Rotate.Y_AXIS);

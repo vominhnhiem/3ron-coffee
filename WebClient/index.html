@@ -1015,17 +1015,20 @@ const state = {
   }
 })();
 
+// Điền nhanh tài khoản nhân viên/quản lý/lãnh đạo mẫu (mật khẩu 123456)
 function fillDemo(u) {
   document.getElementById('inpUser').value = u;
   document.getElementById('inpPass').value = '123456';
 }
 
+// Hiển thị hộp báo lỗi đỏ trên màn hình đăng nhập
 function showLoginErr(msg) {
   const el = document.getElementById('loginErr');
   el.textContent = msg;
   el.style.display = msg ? 'block' : 'none';
 }
 
+// Hiện thông báo nổi (Toast) tự đóng sau 4.2 giây
 function toast(msg, isErr) {
   const wrap = document.getElementById('toastWrap');
   const d = document.createElement('div');
@@ -1035,12 +1038,14 @@ function toast(msg, isErr) {
   setTimeout(() => d.remove(), 4200);
 }
 
+// Đẩy thông báo hệ thống (Web Notification) khi người dùng chuyển sang tab khác
 function pushBrowserNotification(title, body) {
   if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
     try { new Notification(title, { body }); } catch (_) {}
   }
 }
 
+// Bắt đầu kết nối WebSocket và đăng nhập bằng tài khoản/mật khẩu
 function doLogin() {
   showLoginErr('');
   state.manualLogout = false;
@@ -1048,6 +1053,7 @@ function doLogin() {
   connectWs(false);
 }
 
+// Mở kết nối WebSocket (ws:// hoặc wss://) và tự nối lại tối đa 10 lần khi rớt mạng
 function connectWs(useJwt) {
   const rawHost = (document.getElementById('inpHost').value.trim() || 'localhost')
     .replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/+$/, '');
@@ -1103,6 +1109,7 @@ function connectWs(useJwt) {
   };
 }
 
+// Cập nhật chấm xanh/đỏ và chữ trạng thái kết nối trên topbar
 function setConnStatus(ok, text) {
   const dot = document.getElementById('connDot');
   const lbl = document.getElementById('connText');
@@ -1110,6 +1117,7 @@ function setConnStatus(ok, text) {
   if (lbl) lbl.textContent = text;
 }
 
+// Gửi gói tin JSON qua WebSocket tới Backend
 function send(payload) {
   if (!state.ws || state.ws.readyState !== 1) {
     toast('Chưa kết nối tới máy chủ WebSocket!', true);
@@ -1199,6 +1207,7 @@ function mergeDelta(delta) {
   });
 }
 
+// Chuyển từ màn hình đăng nhập vào giao diện Dashboard theo đúng vai trò
 function enterApp() {
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appShell').style.display = 'flex';
@@ -1217,12 +1226,14 @@ function enterApp() {
   requestAnimationFrame(updateNavGlider);
 }
 
+// Quay về màn hình đăng nhập khi đăng xuất hoặc bị đẩy phiên
 function returnToLogin() {
   state.user = null;
   document.getElementById('appShell').style.display = 'none';
   document.getElementById('loginView').style.display = 'flex';
 }
 
+// Đăng xuất chủ động, xóa token JWT và đóng WebSocket
 function doLogout() {
   state.manualLogout = true;
   localStorage.removeItem('sb_jwt_token');
@@ -1231,6 +1242,7 @@ function doLogout() {
   returnToLogin();
 }
 
+// Chuyển đổi giữa 7 tab chức năng kèm hiệu ứng trượt thanh gạch chân
 function switchTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -1247,6 +1259,7 @@ function switchTab(tab) {
   renderAll();
 }
 
+// Tính vị trí và độ rộng để trượt thanh xanh dưới tab đang chọn
 function updateNavGlider() {
   const activeBtn = document.querySelector('.nav-tab.active');
   const glider = document.getElementById('navGlider');
@@ -1256,11 +1269,13 @@ function updateNavGlider() {
 }
 window.addEventListener('resize', updateNavGlider);
 
+// Yêu cầu Server gửi lại dữ liệu mới nhất theo trang lịch sử hiện tại
 function refreshData() {
   const size = parseInt(document.getElementById('selPageSize')?.value || '30', 10);
   send({ action: 'GET_ALL_DATA', page: state.page, pageSize: size });
 }
 
+// Chuyển trang Nhật ký hoạt động (phân trang từ SQL Server)
 function loadHistoryPage(p) {
   const d = state.data;
   const size = parseInt(document.getElementById('selPageSize').value || '30', 10);
@@ -1269,6 +1284,7 @@ function loadHistoryPage(p) {
   send({ action: 'GET_ALL_DATA', page: state.page, pageSize: size });
 }
 
+// Đổ danh sách chi nhánh và vị trí vào các ô chọn (tự khóa đúng chi nhánh với Quản lý)
 function populateDropdowns() {
   const d = state.data;
   if (!d) return;
@@ -1292,6 +1308,7 @@ function populateDropdowns() {
   document.getElementById('mUserPos').innerHTML = '<option value="0">-</option>' + pOpts;
 }
 
+// Lọc đồng bộ toàn bộ 7 tab và 5 KPI khi đổi chi nhánh trên thanh tab
 function onGlobalBranchChange() {
   const val = document.getElementById('globalBranch').value;
   const fb = document.getElementById('fltBranch');
@@ -1309,6 +1326,7 @@ function matchSelectedBranch(branchId, branchName) {
   return rebrandText(branchName || '') === rebrandText(bObj.name || '');
 }
 
+// Vẽ lại KPI, số huy hiệu và nội dung của tab đang mở
 function renderAll() {
   if (!state.data || !state.user) return;
   renderKpis();
@@ -1322,6 +1340,7 @@ function renderAll() {
   updateBadges();
 }
 
+// Cập nhật số thông báo chưa đọc, đơn chờ duyệt và đổi ca
 function updateBadges() {
   const d = state.data;
   const nb = document.getElementById('notifBadge');
@@ -1337,6 +1356,7 @@ function updateBadges() {
   bs.classList.toggle('hidden', !(d.openSwaps > 0));
 }
 
+// Hiển thị 5 thẻ chỉ số KPI kèm hiệu ứng đếm số mượt (Count-Up)
 function renderKpis() {
   const d = state.data;
   const selBr = document.getElementById('globalBranch')?.value || '';
@@ -1396,6 +1416,7 @@ function renderKpis() {
   });
 }
 
+// Hiển thị bảng Ca trực theo bộ lọc và quyền từng vai trò
 function renderShifts() {
   const d = state.data;
   const q = (document.getElementById('fltSearch').value || '').toLowerCase();
@@ -1435,6 +1456,7 @@ function renderShifts() {
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Không có ca trực nào khớp bộ lọc.</td></tr>`;
 }
 
+// Hiển thị lịch làm việc gom theo từng ngày/tuần
 function renderCalendar() {
   const byDate = {};
   (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
@@ -1451,6 +1473,7 @@ function renderCalendar() {
     </div>`).join('') || '<div style="padding:20px;color:var(--muted)">Chưa có lịch ca trực.</div>';
 }
 
+// Hiển thị bảng chấm công nhanh, tổng giờ công và ước tính lương
 function renderAttendance() {
   const d = state.data;
   const attByReg = {};
@@ -1499,6 +1522,7 @@ function renderAttendance() {
     </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Không có dữ liệu chấm công trong chi nhánh này.</td></tr>`;
 }
 
+// Lọc bản ghi chấm công theo chi nhánh, từ khóa và trạng thái
 function getFilteredAttendances() {
   const q = (document.getElementById('fltAttSearch')?.value || '').toLowerCase();
   const st = document.getElementById('fltAttStatus')?.value || '';
@@ -1510,6 +1534,7 @@ function getFilteredAttendances() {
   });
 }
 
+// Hiển thị danh sách yêu cầu đổi/nhượng ca 3 bước
 function renderSwaps() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
   const swapList = (state.data.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName));
@@ -1540,6 +1565,7 @@ function renderSwaps() {
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Chưa có yêu cầu đổi/nhượng ca nào.</td></tr>`;
 }
 
+// Hiển thị danh sách đơn đăng ký ca và nút Duyệt/Từ chối/Hủy
 function renderRegs() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
   const regList = (state.data.registrations || []).filter(r => matchSelectedBranch(null, r.branchName));
@@ -1568,6 +1594,7 @@ function renderRegs() {
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Chưa có đơn đăng ký nào.</td></tr>`;
 }
 
+// Hiển thị danh sách tài khoản nhân sự và nút Sửa/Khóa
 function renderUsers() {
   const userList = (state.data.users || []).filter(u => !document.getElementById('globalBranch')?.value || matchSelectedBranch(u.branchId, u.branchName));
   document.getElementById('tbUsers').innerHTML = userList.map((u, idx) => `
@@ -1586,6 +1613,7 @@ function renderUsers() {
     </tr>`).join('');
 }
 
+// Vẽ biểu đồ thanh giờ làm và bảng Nhật ký hoạt động có phân trang
 function renderStatsAndHistory() {
   const d = state.data;
   const wlList = (d.workloads || []).filter(w => matchSelectedBranch(w.branchId, w.branchName));
@@ -1622,6 +1650,7 @@ function registerShift(shiftId) {
   send({ action: 'REGISTER_SHIFT', shiftId, note });
 }
 
+// Mở hộp thoại Tạo mới hoặc Sửa thông tin ca trực
 function openShiftModal(shift) {
   document.getElementById('mShiftId').value = shift ? shift.shiftId : '';
   document.getElementById('shiftModalTitle').textContent = shift ? `Sửa ca #${shift.shiftId}` : 'Tạo ca trực mới';
@@ -1642,6 +1671,7 @@ function openShiftModal(shift) {
   openModal('shiftModal');
 }
 
+// Gửi lệnh tạo/sửa ca trực lên Server
 function submitShift() {
   const id = parseInt(document.getElementById('mShiftId').value || '0', 10);
   send({
@@ -1658,6 +1688,7 @@ function submitShift() {
   closeModal('shiftModal');
 }
 
+// Mở hộp thoại tạo yêu cầu nhượng/đổi ca cho ca đã duyệt
 function openSwapModal() {
   const approved = (state.data.registrations || []).filter(r => r.userId === state.user.userId && r.status === 'APPROVED');
   if (!approved.length) { toast('Bạn chưa có ca nào được duyệt để nhượng.', true); return; }
@@ -1669,6 +1700,7 @@ function openSwapModal() {
   openModal('swapModal');
 }
 
+// Gửi yêu cầu đổi/nhượng ca lên Server
 function submitSwap() {
   const regId = parseInt(document.getElementById('mSwapReg').value, 10);
   const tgt = parseInt(document.getElementById('mSwapTarget').value, 10);
@@ -1683,6 +1715,7 @@ function submitSwap() {
   closeModal('swapModal');
 }
 
+// Mở hộp thoại Thêm mới hoặc Sửa tài khoản nhân sự
 function openUserModal(u) {
   document.getElementById('mEditUserId').value = u ? u.userId : '';
   document.getElementById('userModalTitle').textContent = u ? `Sửa tài khoản [${u.username}]` : 'Thêm nhân viên mới';
@@ -1696,6 +1729,7 @@ function openUserModal(u) {
   openModal('userModal');
 }
 
+// Gửi lệnh tạo hoặc cập nhật nhân sự lên Server
 function submitUser() {
   const id = parseInt(document.getElementById('mEditUserId').value || '0', 10);
   send({
@@ -1713,6 +1747,7 @@ function submitUser() {
   closeModal('userModal');
 }
 
+// Gửi lệnh mở chi nhánh mới (chỉ Lãnh đạo chuỗi)
 function submitBranch() {
   send({
     action: 'CREATE_BRANCH',
@@ -1726,17 +1761,20 @@ function submitBranch() {
   closeModal('branchModal');
 }
 
+// Gửi lệnh nhân bản toàn bộ lịch tuần sang +7 ngày
 function submitCloneWeek() {
   const dt = document.getElementById('mCloneDate').value;
   send({ action: 'CLONE_WEEK_SHIFTS', weekStartDate: dt, branchId: state.user.branchId || 0 });
   closeModal('cloneModal');
 }
 
+// Gửi lệnh tự động xếp nhân sự vào các slot ca trống
 function doAutoAssign() {
   if (!confirm('Tự động xếp nhân sự rảnh phù hợp vào tất cả các slot ca còn trống?')) return;
   send({ action: 'AUTO_ASSIGN_SHIFTS', branchId: state.user.branchId || 0 });
 }
 
+// Gửi yêu cầu đổi mật khẩu (mã hóa SHA-256 + Salt ở Server)
 function submitChangePassword() {
   send({
     action: 'CHANGE_PASSWORD',
@@ -1748,6 +1786,7 @@ function submitChangePassword() {
   closeModal('passModal');
 }
 
+// Mở hộp thoại xem danh sách thông báo đã lưu khi offline
 function openNotifModal() {
   const list = state.data?.notifications || [];
   document.getElementById('notifList').innerHTML = list.map((n, idx) => `
@@ -1782,6 +1821,7 @@ function exportAttendanceCsv() {
   toast(`Đã xuất ${rows.length} dòng bảng công CSV (${selBr})!`);
 }
 
+// Mở hộp thoại modal theo id
 function openModal(id) {
   if (id === 'cloneModal' && !document.getElementById('mCloneDate').value) {
     const first = state.data?.shifts?.[0]?.shiftDate || new Date().toISOString().slice(0,10);
@@ -1789,7 +1829,9 @@ function openModal(id) {
   }
   document.getElementById(id).classList.add('open');
 }
+// Đóng hộp thoại modal theo id
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+// Chuẩn hóa tên thương hiệu hiển thị về MalzahaCoffe
 function rebrandText(s) {
   return String(s ?? '')
     .replace(/Sài Gòn Brew Coffee/gi, 'MalzahaCoffe')
@@ -1797,10 +1839,13 @@ function rebrandText(s) {
     .replace(/Saigon Brew Coffee/gi, 'MalzahaCoffe')
     .replace(/Saigon Brew/gi, 'MalzahaCoffe');
 }
+// Escape ký tự HTML để chống lỗi XSS khi hiển thị dữ liệu người dùng
 function esc(s) {
   return rebrandText(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+// Định dạng số tiền sang chuẩn VNĐ (ví dụ 160.000đ)
 function fmtVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+// Dịch mã trạng thái tiếng Anh sang nhãn tiếng Việt dễ đọc
 function statusVi(st) {
   return ({ OPEN:'Đang mở', FULL:'Đã đủ', CLOSED:'Đã đóng', PENDING:'Chờ duyệt', APPROVED:'Đã duyệt',
     REJECTED:'Từ chối', CANCELLED:'Đã hủy', CHECKED_IN:'Đang trong ca', COMPLETED:'Hoàn tất', ACCEPTED:'Đã có người nhận' })[st] || st;
@@ -1932,6 +1977,7 @@ function statusVi(st) {
 
   const light = [-0.48, -0.68, -0.55];
 
+  // Xoay 1 điểm 3D (x, y, z) quanh trục Y và X cho tách cà phê
   function rotPoint([x, y, z], cy, sy, cx, sx) {
     const x1 = x * cy - z * sy;
     const z1 = x * sy + z * cy;

@@ -53,6 +53,7 @@ public class ServerFxController {
     private ShiftWebSocketServer wsServer;
     private WebPortalHttpServer webServer;
 
+    // Khởi tạo màn hình JavaFX: nhúng tách cà phê 3D và nạp cấu hình
     @FXML
     public void initialize() {
         // Nhúng mô hình tách cà phê 3D thuần JavaFX 25 (có hơi nóng bay lên và xoay kéo chuột)
@@ -64,6 +65,7 @@ public class ServerFxController {
         txtHttpPort.textProperty().addListener((o, a, b) -> handleRefreshLinks());
     }
 
+    // Đọc file db.properties và nạp danh sách IP Wi-Fi vào form
     private void loadConfigToForm() {
         DbConfig cfg = DbConfig.loadDefault();
         txtDbHost.setText(cfg.host);
@@ -89,6 +91,7 @@ public class ServerFxController {
         handleToggleAuth();
     }
 
+    // Đọc thông số người dùng nhập trên form thành đối tượng DbConfig
     private DbConfig readConfigFromForm() {
         DbConfig cfg = DbConfig.loadDefault();
         cfg.host = txtDbHost.getText().trim();
@@ -105,6 +108,7 @@ public class ServerFxController {
         return cfg;
     }
 
+    // Bật/tắt ô SQL User/Pass khi chuyển chế độ Windows Auth
     @FXML
     private void handleToggleAuth() {
         boolean sqlLogin = !chkWindowsAuth.isSelected();
@@ -112,6 +116,7 @@ public class ServerFxController {
         txtDbPass.setDisable(!sqlLogin);
     }
 
+    // Tự cập nhật link Web FE và WebSocket khi đổi IP/Host hoặc bật TLS
     @FXML
     private void handleRefreshLinks() {
         String host = cmbDisplayHost.getEditor().getText();
@@ -123,6 +128,7 @@ public class ServerFxController {
         lblWsUrl.setText((tls ? "wss://" : "ws://") + host.trim() + ":" + wsPort);
     }
 
+    // Lưu cấu hình hiện tại xuống file db.properties
     @FXML
     private void handleSaveConfig() {
         readConfigFromForm().saveDefault();
@@ -130,21 +136,25 @@ public class ServerFxController {
         appendLog("Đã lưu cấu hình vào db.properties.");
     }
 
+    // Bấm nút khởi động Server kết nối SQL Server thật
     @FXML
     private void handleStartSql() {
         startBackend(true);
     }
 
+    // Bấm nút khởi động Server ở chế độ Demo RAM
     @FXML
     private void handleStartDemo() {
         startBackend(false);
     }
 
+    // Bấm nút dừng toàn bộ Server
     @FXML
     private void handleStop() {
         stopBackend();
     }
 
+    // Mở trình duyệt mặc định truy cập vào link Web FE
     @FXML
     private void handleOpenWeb() {
         handleRefreshLinks();
@@ -155,6 +165,7 @@ public class ServerFxController {
         }
     }
 
+    // Sao chép link Web FE vào Clipboard
     @FXML
     private void handleCopyUrl() {
         handleRefreshLinks();
@@ -165,6 +176,7 @@ public class ServerFxController {
         appendLog("Đã copy link Web FE: " + url);
     }
 
+    // Khởi chạy WebSocket Server + WebPortalHttpServer trên luồng nền
     private void startBackend(boolean useSqlServer) {
         if (wsServer != null) return;
         DbConfig cfg = readConfigFromForm();
@@ -193,11 +205,13 @@ public class ServerFxController {
                 }
 
                 ShiftWebSocketServer ws = new ShiftWebSocketServer(cfg.wsPort, store, cfg, new ShiftWebSocketServer.ServerEventListener() {
+                    // Ghi nhận log sự kiện từ WebSocket Server
                     @Override
                     public void onLog(String message) {
                         appendLog(message);
                     }
 
+                    // Cập nhật danh sách thiết bị đang online khi có Client vào/ra
                     @Override
                     public void onClientsChanged(List<String> clientSummaries) {
                         Platform.runLater(() -> {
@@ -235,6 +249,7 @@ public class ServerFxController {
         }, "fx-server-boot").start();
     }
 
+    // Dừng WebSocket Server và WebPortalHttpServer an toàn
     public void stopBackend() {
         try {
             if (webServer != null) { webServer.stop(); webServer = null; }
@@ -251,6 +266,7 @@ public class ServerFxController {
         });
     }
 
+    // Bật/tắt các nút bấm tùy theo trạng thái Server đang chạy hay dừng
     private void setRunningState(boolean running) {
         btnStartSql.setDisable(running);
         btnStartDemo.setDisable(running);
@@ -260,12 +276,14 @@ public class ServerFxController {
         chkTls.setDisable(running);
     }
 
+    // Đổi chữ và màu nhãn trạng thái Server (Đang chạy / Đã dừng / Lỗi)
     private void setStatusBadge(String text, String styleClass) {
         lblStatus.setText(text);
         lblStatus.getStyleClass().removeAll("status-idle", "status-running", "status-error");
         lblStatus.getStyleClass().add(styleClass);
     }
 
+    // Nối dòng log mới vào khung console trên giao diện
     private void appendLog(String line) {
         Platform.runLater(() -> {
             txtLog.appendText(line + "\n");
@@ -273,6 +291,7 @@ public class ServerFxController {
         });
     }
 
+    // Chuyển chuỗi sang số nguyên, lỗi thì trả về giá trị mặc định
     private static int parseInt(String val, int fallback) {
         try { return Integer.parseInt(val.trim()); } catch (Exception e) { return fallback; }
     }

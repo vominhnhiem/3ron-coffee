@@ -10,6 +10,7 @@ import javafx.stage.Stage;
 public class ServerFxApp extends Application {
     private ServerFxController controller;
 
+    // Khởi chạy máy chủ HTTP/HTTPS nhúng hoặc giao diện ứng dụng
     @Override
     public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("ServerFxView.fxml"));
@@ -29,6 +30,7 @@ public class ServerFxApp extends Application {
         stage.show();
     }
 
+    // Khởi chạy vòng đời JavaFX Application
     public static void launchApp(String[] args) {
         launch(args);
     }

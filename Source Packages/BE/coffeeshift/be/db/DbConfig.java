@@ -184,6 +184,7 @@ public class DbConfig {
         return LocalTime.parse(clean);
     }
 
+    // Chuyển chuỗi sang số nguyên, lỗi thì trả về giá trị mặc định
     private static int parseInt(String val, int fallback) {
         if (val == null || val.isBlank()) return fallback;
         try {
@@ -193,6 +194,7 @@ public class DbConfig {
         }
     }
 
+    // Đọc biến môi trường Cloud/Docker, nếu trống thì dùng giá trị mặc định
     private static String envOr(String key, String fallback) {
         String v = System.getenv(key);
         return (v != null && !v.isBlank()) ? v.trim() : fallback;

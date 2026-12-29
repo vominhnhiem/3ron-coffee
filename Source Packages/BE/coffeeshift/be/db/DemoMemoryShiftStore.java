@@ -137,6 +137,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         pushNotification(2, "Hệ thống V2 sẵn sàng", "Đã bật chấm công, đổi ca, JWT và hỗ trợ TLS.");
     }
 
+    // Đẩy thông báo vào danh sách thông báo nội bộ trên RAM (bản Demo)
     private void pushNotification(int userId, String title, String body) {
         NotificationItem n = new NotificationItem();
         n.notificationId = nextNotifId++;
@@ -148,11 +149,13 @@ public class DemoMemoryShiftStore implements ShiftStore {
         notifications.add(n);
     }
 
+    // Thêm 1 tài khoản mẫu kèm mật khẩu đã băm
     private void addUser(User u, String hash) {
         users.add(u);
         passwords.put(u.username, hash);
     }
 
+    // Tạo 1 ca trực mới và gắn tên chi nhánh/vị trí
     private Shift addShift(int branchId, int posId, String date, String name, String start, String end, int maxSlots, String status, String creator) {
         Shift s = new Shift();
         s.shiftId = nextShiftId++;
@@ -172,6 +175,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return s;
     }
 
+    // Tạo 1 bản ghi đăng ký ca trực (dùng cho dữ liệu mẫu và Auto-Assign)
     private void addSeedReg(int shiftId, int userId, String status, String note, String reviewer) {
         Shift s = findShift(shiftId);
         User u = findUser(userId);
@@ -193,6 +197,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         registrations.add(r);
     }
 
+    // Ghi 1 dòng lịch sử thao tác ca trực kèm phạm vi chi nhánh
     private void addHistory(int shiftId, String shiftName, String actorName, String type, String oldS, String newS, String detail) {
         addHistory(shiftId, shiftName, actorName, type, oldS, newS, detail, null, null);
     }
@@ -223,11 +228,13 @@ public class DemoMemoryShiftStore implements ShiftStore {
         history.add(new HistoryEntry(h, branchId, resolvedActor, regUserId));
     }
 
+    // Trả nhãn mô tả nguồn dữ liệu đang dùng (SQL Server hoặc Demo RAM)
     @Override
     public String getStorageLabel() {
         return "Chế độ Demo RAM (tương thích dữ liệu CoffeeShiftDB 3NF)";
     }
 
+    // Kiểm tra tên đăng nhập và mật khẩu (hỗ trợ cả SHA-256 cũ và SHA-256 + Salt mới)
     @Override
     public synchronized User authenticate(String username, String plainPassword) {
         for (User u : users) {
@@ -239,6 +246,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return null;
     }
 
+    // Tìm tài khoản còn hoạt động theo userId (dùng khi khôi phục phiên JWT)
     @Override
     public synchronized User findActiveUserById(int userId) {
         for (User u : users) {
@@ -249,16 +257,19 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return null;
     }
 
+    // Tải gói dữ liệu tổng hợp Dashboard theo quyền người dùng và phân trang
     @Override
     public synchronized DashboardData loadDashboardData(User requester, int onlineClients) {
         return loadDashboardDataInternal(requester, onlineClients, false, 1, 30);
     }
 
+    // Tải gói dữ liệu tổng hợp Dashboard theo quyền người dùng và phân trang
     @Override
     public synchronized DashboardData loadDashboardData(User requester, int onlineClients, int page, int pageSize) {
         return loadDashboardDataInternal(requester, onlineClients, false, page, pageSize);
     }
 
+    // Tải snapshot CSDL 1 lần rồi lọc quyền trên RAM cho nhiều Client (tối ưu Broadcast)
     @Override
     public synchronized Map<Integer, DashboardData> loadDashboardsForUsers(Collection<User> targetUsers, int onlineClients) {
         Map<Integer, DashboardData> result = new HashMap<>();
@@ -271,10 +282,12 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return result;
     }
 
+    // Truy vấn dữ liệu ca trực, đăng ký, lịch sử và khối lượng giờ làm theo phạm vi quyền
     private DashboardData loadDashboardDataInternal(User requester, int onlineClients, boolean includeAllRegs) {
         return loadDashboardDataInternal(requester, onlineClients, includeAllRegs, 1, 30);
     }
 
+    // Truy vấn dữ liệu ca trực, đăng ký, lịch sử và khối lượng giờ làm theo phạm vi quyền
     private DashboardData loadDashboardDataInternal(User requester, int onlineClients, boolean includeAllRegs, int page, int pageSize) {
         int safePage = Math.max(1, page);
         int safeSize = Math.max(5, Math.min(100, pageSize));
@@ -484,6 +497,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Đóng hoặc mở lại ca trực (chỉ Quản lý CN hoặc Lãnh đạo)
     @Override
     public synchronized String updateShiftStatus(User actor, int shiftId, String newStatus) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Bạn không có quyền đổi trạng thái ca.");
@@ -503,6 +517,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Nhân viên đăng ký ca (chặn trùng khung giờ, đủ slot và đăng ký lặp)
     @Override
     public synchronized String registerShift(User actor, int shiftId, String note) {
         if (!"NHAN_VIEN".equals(actor.roleCode)) {
@@ -549,6 +564,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Hủy đơn đăng ký ca (nhân viên chỉ hủy đơn của mình) và mở lại slot
     @Override
     public synchronized String cancelRegistration(User actor, int registrationId) {
         Registration r = findReg(registrationId);
@@ -574,6 +590,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Quản lý/Lãnh đạo duyệt hoặc từ chối đơn đăng ký và tạo thông báo cho nhân viên
     @Override
     public synchronized String reviewRegistration(User actor, int registrationId, boolean approve, String note) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Nhân viên không có quyền duyệt ca.");
@@ -666,6 +683,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Chấm công tan ca, tự tính số giờ làm thực tế và ước tính lương
     @Override
     public synchronized String checkOut(User actor, int registrationId, String note) {
         AttendanceRecord target = null;
@@ -693,6 +711,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Nhân viên tạo yêu cầu nhượng/đổi ca (đích danh hoặc mở cả chi nhánh)
     @Override
     public synchronized String createSwapRequest(User actor, int registrationId, Integer targetUserId, String reason) {
         Registration r = findReg(registrationId);
@@ -734,6 +753,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Đồng nghiệp nhận ca nhượng (kiểm tra không bị trùng giờ với lịch hiện tại)
     @Override
     public synchronized String acceptSwapRequest(User actor, int swapId) {
         ShiftSwap sw = findSwap(swapId);
@@ -760,6 +780,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Quản lý/Lãnh đạo duyệt chuyển chủ sở hữu đơn đăng ký hoặc từ chối đổi ca
     @Override
     public synchronized String reviewSwapRequest(User actor, int swapId, boolean approve) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Nhân viên không có quyền duyệt đổi ca.");
@@ -791,6 +812,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return detail;
     }
 
+    // Hủy yêu cầu đổi/nhượng ca khi chưa hoàn tất
     @Override
     public synchronized String cancelSwapRequest(User actor, int swapId) {
         ShiftSwap sw = findSwap(swapId);
@@ -857,6 +879,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return actor.fullName + " cập nhật thông tin tài khoản [" + target.username + "]";
     }
 
+    // Khóa hoặc mở khóa tài khoản nhân sự (không cho tự khóa chính mình)
     @Override
     public synchronized String toggleUserActive(User actor, int targetUserId, boolean active) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Nhân viên không có quyền khóa tài khoản.");
@@ -870,6 +893,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return actor.fullName + (active ? " đã MỞ KHÓA " : " đã KHÓA ") + "tài khoản [" + target.username + "]";
     }
 
+    // Đổi mật khẩu tài khoản hiện tại (xác thực mật khẩu cũ rồi băm Salt mới)
     @Override
     public synchronized String changePassword(User actor, String oldPassword, String newPassword) {
         if (newPassword == null || newPassword.length() < 6) {
@@ -882,6 +906,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return "Đổi mật khẩu thành công (đã băm SHA-256 + Salt) cho tài khoản [" + actor.username + "].";
     }
 
+    // Nhân bản toàn bộ ca trực trong tuần nguồn sang tuần kế tiếp (+7 ngày)
     @Override
     public synchronized String cloneWeekShifts(User actor, String weekStartDate, Integer branchId) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được nhân bản lịch tuần.");
@@ -919,6 +944,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return actor.fullName + " đã nhân bản " + created + " ca từ tuần " + start + " sang tuần tiếp theo (+7 ngày).";
     }
 
+    // Tự động xếp nhân sự rảnh phù hợp nhất vào các slot ca còn trống
     @Override
     public synchronized String autoAssignShifts(User actor, Integer branchId) {
         if ("NHAN_VIEN".equals(actor.roleCode)) throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được chạy Tự động xếp ca.");
@@ -972,6 +998,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
                 : actor.fullName + " đã tự động xếp thành công " + assigned + " lượt nhân sự vào các ca thiếu người (đảm bảo không trùng giờ).";
     }
 
+    // Mở chi nhánh mới (chỉ Lãnh đạo chuỗi) và xóa cache danh mục chi nhánh
     @Override
     public synchronized String createBranch(User actor, String branchCode, String branchName, String address) {
         if (!"LANH_DAO".equals(actor.roleCode)) {
@@ -994,6 +1021,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return actor.fullName + " đã mở chi nhánh mới: " + nameClean + " (" + branchCode.trim().toUpperCase() + ")";
     }
 
+    // Đánh dấu toàn bộ thông báo của người dùng hiện tại là đã đọc
     @Override
     public synchronized String markNotificationsRead(User actor) {
         int count = 0;
@@ -1006,11 +1034,13 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return "Đã đánh dấu đã đọc " + count + " thông báo.";
     }
 
+    // Tìm yêu cầu đổi ca theo swapId trên RAM
     private ShiftSwap findSwap(int id) {
         for (ShiftSwap sw : swaps) if (sw.swapId == id) return sw;
         return null;
     }
 
+    // Gợi ý các ca trống phù hợp nhất cho nhân viên (chống trùng giờ)
     @Override
     public synchronized String suggestOptimalShifts(User actor) {
         if (!"NHAN_VIEN".equals(actor.roleCode)) {
@@ -1019,6 +1049,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return SqlServerShiftStore.buildOptimalSuggestionText(actor, loadDashboardData(actor, 0));
     }
 
+    // Sinh báo cáo đề xuất cân bằng phân phối ca theo 3 tầng ưu tiên
     @Override
     public synchronized String buildAutoBalanceReport(User actor) {
         if ("NHAN_VIEN".equals(actor.roleCode)) {
@@ -1027,6 +1058,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         return SqlServerShiftStore.buildBalanceReportText(actor, loadDashboardDataInternal(actor, 0, true));
     }
 
+    // Tự động chuyển trạng thái ca giữa OPEN và FULL theo số người đã duyệt
     private void refreshShiftStatus(int shiftId) {
         Shift s = findShift(shiftId);
         if (s == null || "CLOSED".equals(s.status)) return;
@@ -1037,21 +1069,25 @@ public class DemoMemoryShiftStore implements ShiftStore {
         s.status = approved >= s.maxSlots ? "FULL" : "OPEN";
     }
 
+    // Tìm ca trực theo shiftId trên RAM
     private Shift findShift(int id) {
         for (Shift s : shifts) if (s.shiftId == id) return s;
         return null;
     }
 
+    // Tìm người dùng theo userId trên RAM
     private User findUser(int id) {
         for (User u : users) if (u.userId == id) return u;
         return null;
     }
 
+    // Tìm đơn đăng ký theo registrationId trên RAM
     private Registration findReg(int id) {
         for (Registration r : registrations) if (r.registrationId == id) return r;
         return null;
     }
 
+    // Lấy tên hiển thị của chi nhánh/vị trí theo ID
     private String findOption(List<OptionItem> list, int id) {
         for (OptionItem o : list) if (o.id == id) return o.name;
         return "";

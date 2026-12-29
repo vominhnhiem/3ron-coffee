@@ -29,6 +29,7 @@ public class EmailNotifier {
         this.logger = logger;
     }
 
+    // Kiểm tra đã điền đủ thông tin SMTP trong db.properties hay chưa
     public boolean isConfigured() {
         return config != null
                 && config.smtpHost != null && !config.smtpHost.isBlank()
@@ -94,12 +95,14 @@ public class EmailNotifier {
         }
     }
 
+    // Gửi 1 lệnh SMTP và kiểm tra mã phản hồi mong đợi từ mail server
     private void cmd(BufferedWriter out, BufferedReader in, String line, String expectedCode) throws Exception {
         out.write(line + "\r\n");
         out.flush();
         expect(in, expectedCode);
     }
 
+    // Đọc phản hồi SMTP đa dòng và báo lỗi nếu sai mã trạng thái
     private void expect(BufferedReader in, String code) throws Exception {
         String line;
         while ((line = in.readLine()) != null) {
@@ -113,6 +116,7 @@ public class EmailNotifier {
         throw new IllegalStateException("SMTP connection closed unexpectedly");
     }
 
+    // Dừng luồng gửi email nền khi tắt Server
     public void shutdown() {
         mailPool.shutdownNow();
     }

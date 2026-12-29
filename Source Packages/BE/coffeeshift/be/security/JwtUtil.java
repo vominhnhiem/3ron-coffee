@@ -31,6 +31,7 @@ public final class JwtUtil {
         return sign(user, secret, DEFAULT_TTL_SECONDS);
     }
 
+    // Ký phát hành token JWT HS256 (mặc định hết hạn sau 24 giờ)
     public static String sign(User user, String secret, long ttlSeconds) {
         JsonObject header = new JsonObject();
         header.addProperty("alg", "HS256");
@@ -87,6 +88,7 @@ public final class JwtUtil {
         }
     }
 
+    // Tính chữ ký HMAC-SHA256 bằng JDK thuần (không cần thư viện ngoài)
     private static String hmacSha256(String data, String secret) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

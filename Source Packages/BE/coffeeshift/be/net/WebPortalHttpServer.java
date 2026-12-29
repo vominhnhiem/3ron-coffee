@@ -39,18 +39,22 @@ public class WebPortalHttpServer {
         this.server.createContext("/", this::handleIndex);
     }
 
+    // Khởi chạy máy chủ HTTP/HTTPS nhúng hoặc giao diện ứng dụng
     public void start() {
         server.start();
     }
 
+    // Dừng Thread Pool, bộ gửi Email và đóng kết nối CSDL an toàn
     public void stop() {
         server.stop(0);
     }
 
+    // Trả về cổng HTTP/HTTPS mà WebPortalHttpServer đang mở
     public int getPort() {
         return port;
     }
 
+    // Cho biết cổng Web FE có đang chạy HTTPS TLS hay không
     public boolean isTls() {
         return tls;
     }
@@ -61,6 +65,7 @@ public class WebPortalHttpServer {
         sendBytes(ex, 200, "application/json; charset=UTF-8", json.getBytes(StandardCharsets.UTF_8));
     }
 
+    // API /api/health kiểm tra nhanh tình trạng sống của server
     private void handleHealth(HttpExchange ex) throws IOException {
         sendBytes(ex, 200, "application/json; charset=UTF-8", "{\"status\":\"OK\"}".getBytes(StandardCharsets.UTF_8));
     }
@@ -88,6 +93,7 @@ public class WebPortalHttpServer {
         sendBytes(ex, 200, "text/html; charset=UTF-8", bytes);
     }
 
+    // Gửi phản hồi HTTP kèm Content-Type và tắt cache trình duyệt
     private void sendBytes(HttpExchange ex, int status, String contentType, byte[] data) throws IOException {
         ex.getResponseHeaders().set("Content-Type", contentType);
         ex.getResponseHeaders().set("Cache-Control", "no-store");

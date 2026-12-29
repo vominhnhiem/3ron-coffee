@@ -43,6 +43,7 @@ public class ShiftWebSocketClient extends WebSocketClient {
         }
     }
 
+    // Xử lý khi thiết bị mới mở kết nối WebSocket (kiểm tra chống DoS theo IP)
     @Override
     public void onOpen(ServerHandshake handshake) {
         ClientListener l = this.listener;
@@ -51,6 +52,7 @@ public class ShiftWebSocketClient extends WebSocketClient {
         }
     }
 
+    // Nhận gói tin JSON từ mạng và đẩy sang Thread Pool xử lý (không nghẽn Selector)
     @Override
     public void onMessage(String rawJson) {
         WsMessage msg = WsMessage.fromJson(rawJson);
@@ -60,6 +62,7 @@ public class ShiftWebSocketClient extends WebSocketClient {
         }
     }
 
+    // Dọn phiên khi Client ngắt kết nối và báo đồng bộ số người online
     @Override
     public void onClose(int code, String reason, boolean remote) {
         ClientListener l = this.listener;
@@ -69,6 +72,7 @@ public class ShiftWebSocketClient extends WebSocketClient {
         }
     }
 
+    // Ghi nhận lỗi kết nối WebSocket
     @Override
     public void onError(Exception ex) {
         ClientListener l = this.listener;

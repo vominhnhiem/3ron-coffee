@@ -48,6 +48,7 @@ public class DashboardData {
             this.name = name;
         }
 
+        // Trả tên hiển thị để gắn trực tiếp vào ComboBox / Dropdown
         @Override
         public String toString() {
             return name;

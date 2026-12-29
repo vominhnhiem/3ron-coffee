@@ -133,6 +133,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         toggleDbAuthFields();
     }
 
+    // Đọc thông số người dùng nhập trên form thành đối tượng DbConfig
     private DbConfig readConfigFromForm() {
         DbConfig cfg = DbConfig.loadDefault();
         cfg.host = txtDbHost.getText().trim();
@@ -149,6 +150,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         return cfg;
     }
 
+    // Bật/tắt ô User/Password SQL khi tick Windows Auth
     private void toggleDbAuthFields() {
         boolean sqlLogin = !chkWindowsAuth.isSelected();
         txtDbUser.setEnabled(sqlLogin);
@@ -200,11 +202,13 @@ public class ServerJFrame extends javax.swing.JFrame {
                 }
 
                 ShiftWebSocketServer ws = new ShiftWebSocketServer(cfg.wsPort, store, cfg, new ShiftWebSocketServer.ServerEventListener() {
+                    // Ghi nhận log sự kiện từ WebSocket Server
                     @Override
                     public void onLog(String message) {
                         appendLog(message);
                     }
 
+                    // Cập nhật danh sách thiết bị đang online khi có Client vào/ra
                     @Override
                     public void onClientsChanged(List<String> clientSummaries) {
                         SwingUtilities.invokeLater(() -> {
@@ -247,6 +251,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         }, "server-boot").start();
     }
 
+    // Dừng WebSocket Server và WebPortalHttpServer an toàn
     private void stopBackend() {
         try {
             if (webServer != null) {
@@ -269,6 +274,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         appendLog("Đã dừng toàn bộ WebSocket Server & Web FE Server.");
     }
 
+    // Khóa các ô cấu hình cổng và nút Start khi Server đang chạy
     private void setControlsRunning(boolean running) {
         btnStartSql.setEnabled(!running);
         btnStartDemo.setEnabled(!running);
@@ -278,6 +284,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         chkTls.setEnabled(!running);
     }
 
+    // Nối dòng log mới vào khung console trên giao diện
     private void appendLog(String line) {
         SwingUtilities.invokeLater(() -> {
             txtLog.append(line + "\n");
@@ -285,6 +292,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         });
     }
 
+    // Chuyển chuỗi sang số nguyên, lỗi thì trả về giá trị mặc định
     private static int parseInt(String text, int fallback) {
         try {
             return Integer.parseInt(text.trim());
@@ -741,6 +749,7 @@ public class ServerJFrame extends javax.swing.JFrame {
         stopBackend();
     }//GEN-LAST:event_formWindowClosing
 
+    // Điểm khởi chạy chương trình
     public static void main(String args[]) {
         try {
             UIManager.put("Component.arc", 10);
