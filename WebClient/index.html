@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- ĐỔI TÊN HIỂN THỊ TRÊN TAB & ZALO TẠI 2 DÒNG DƯỚI ĐÂY -->
   <title>Sài Gòn Brew Coffee — Quản Lý Ca Trực</title>
+  <meta property="og:title" content="Sài Gòn Brew Coffee — Quản Lý Ca Trực">
+  <meta property="og:description" content="Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
+  <!-- ĐỔI ICON TAB TRÌNH DUYỆT (FAVICON) TẠI DÒNG DƯỚI ĐÂY (hoặc trỏ href="favicon.png") -->
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241610'/%3E%3Cpath d='M24 14c0 4 4 4 4 8M34 12c0 4 4 4 4 8' stroke='%23F59E0B' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 26h30v13a13 13 0 0 1-13 13h-4a13 13 0 0 1-13-13V26z' fill='%23FAF6F0'/%3E%3Cpath d='M44 29h4a6 6 0 0 1 0 12h-4' stroke='%23F59E0B' stroke-width='4' fill='none'/%3E%3Crect x='14' y='26' width='30' height='4' fill='%23D97706'/%3E%3C/svg%3E">
   <style>
     :root {
       --bg: #FAF6F0;
@@ -69,41 +74,73 @@
       .stagger-item, .panel-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
     }
 
-    /* === LOGIN VIEW === */
+    /* === LOGIN VIEW (2 CỘT: TÁCH CÀ PHÊ 3D KẾ BÊN FORM ĐĂNG NHẬP) === */
     .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at 20% 20%, #3E251A 0%, #1F120D 75%);
+      padding: 22px;
+      background: radial-gradient(circle at 22% 25%, #46291B 0%, #1B100B 76%);
     }
     .login-card {
       width: 100%;
-      max-width: 470px;
+      max-width: 880px;
       background: var(--surface);
-      border-radius: 20px;
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.48);
       animation: modalPop 420ms var(--ease-spring);
     }
-    .login-hero {
-      background: linear-gradient(135deg, var(--espresso) 0%, #4A2B1D 100%);
+    .login-3d-pane {
+      background: radial-gradient(circle at 50% 44%, #4E2E1E 0%, #22140E 78%);
       color: #FAF6F0;
-      padding: 24px 26px 20px;
+      padding: 28px 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      position: relative;
+      border-right: 1px solid rgba(255,255,255,0.08);
+    }
+    #cup3dCanvas {
+      width: 280px;
+      height: 260px;
+      cursor: grab;
+      touch-action: none;
+    }
+    #cup3dCanvas:active { cursor: grabbing; }
+    .cup-hint {
+      font-size: 11.5px;
+      color: #D6C3B2;
+      background: rgba(255,255,255,0.08);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .login-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .login-hero {
+      padding: 26px 28px 10px;
     }
     .login-badge {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.12);
-      font-size: 11px; font-weight: 600; letter-spacing: .4px;
-      margin-bottom: 10px;
+      background: var(--surface-soft);
+      color: var(--accent);
+      font-size: 11px; font-weight: 700; letter-spacing: .4px;
+      margin-bottom: 8px;
     }
-    .login-hero h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
-    .login-hero p { font-size: 13px; color: #D9C6B4; }
-    .login-body { padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 14px; }
+    .login-hero h1 { font-size: 23px; font-weight: 800; color: var(--espresso); margin-bottom: 3px; }
+    .login-hero p { font-size: 13px; color: var(--muted); }
+    .login-body { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 14px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1.8fr 0.9fr 1.1fr; gap: 10px; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .field input, .field select, .field textarea {
       width: 100%; padding: 9px 12px; border: 1px solid var(--border);
@@ -301,7 +338,10 @@
     }
     .pager { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: #FFFDF9; border-top: 1px solid var(--border); font-size: 13px; }
     .hidden { display: none !important; }
-    @media (max-width: 720px) {
+    @media (max-width: 820px) {
+      .login-card { grid-template-columns: 1fr; max-width: 470px; }
+      .login-3d-pane { padding: 20px 16px 16px; border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+      #cup3dCanvas { width: 220px; height: 200px; }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
       .bar-row { grid-template-columns: 1fr; gap: 4px; }
       .topbar { padding: 10px 14px; }
@@ -314,56 +354,69 @@
 <!-- === MÀN HÌNH ĐĂNG NHẬP === -->
 <div id="loginView" class="login-wrap">
   <div class="login-card">
-    <div class="login-hero">
-      <div class="login-badge">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
-        SÀI GÒN BREW COFFEE
-      </div>
-      <h1>Đăng Nhập Ca Trực</h1>
-      <p>Hệ thống quản lý lịch làm việc chuỗi quán cà phê</p>
-    </div>
-    <div class="login-body">
-      <div id="loginErr" class="err-box"></div>
-      <div class="grid-3">
-        <div class="field">
-          <label for="inpHost">IP / Domain Máy chủ</label>
-          <input id="inpHost" type="text" value="localhost" placeholder="localhost, 192.168.x.x hoặc caffefe.onrender.com">
-        </div>
-        <div class="field">
-          <label for="inpPort">Cổng WS (trống = 443)</label>
-          <input id="inpPort" type="text" value="8887" placeholder="8887 hoặc để trống">
-        </div>
-        <div class="field">
-          <label for="inpProto">Giao thức</label>
-          <select id="inpProto">
-            <option value="ws">ws://</option>
-            <option value="wss">wss:// (TLS)</option>
-          </select>
-        </div>
-      </div>
-      <div class="grid-2">
-        <div class="field">
-          <label for="inpUser">Tên đăng nhập</label>
-          <input id="inpUser" type="text" value="nv_an" autocomplete="username">
-        </div>
-        <div class="field">
-          <label for="inpPass">Mật khẩu</label>
-          <input id="inpPass" type="password" value="123456" autocomplete="current-password">
-        </div>
-      </div>
+    <!-- CỘT TRÁI: TÁCH CÀ PHÊ 3D TƯƠNG TÁC XOAY 360 ĐỘ -->
+    <div class="login-3d-pane">
       <div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600">Chọn nhanh tài khoản mẫu (mật khẩu: 123456):</div>
-        <div class="quick-pills">
-          <button type="button" class="pill" onclick="fillDemo('nv_an')">Nhân viên (Q1)</button>
-          <button type="button" class="pill" onclick="fillDemo('nv_binh')">Thu ngân (Q1)</button>
-          <button type="button" class="pill" onclick="fillDemo('quanly1')">Quản lý Q1</button>
-          <button type="button" class="pill" onclick="fillDemo('lanhdao')">Lãnh đạo chuỗi</button>
-        </div>
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#F59E0B">SÀI GÒN BREW COFFEE</div>
+        <div style="font-size:17px;font-weight:700;margin-top:4px">Quản Lý Ca Trực</div>
       </div>
-      <button id="btnLogin" class="btn btn-primary" style="width:100%;height:42px;font-size:14px" onclick="doLogin()">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-        Kết nối &amp; Đăng nhập
-      </button>
+      <canvas id="cup3dCanvas" width="320" height="300" aria-label="Mô hình tách cà phê 3D tương tác"></canvas>
+      <div class="cup-hint">Kéo chuột để xoay tách cà phê 3D</div>
+    </div>
+
+    <!-- CỘT PHẢI: FORM ĐĂNG NHẬP -->
+    <div class="login-right">
+      <div class="login-hero">
+        <div class="login-badge">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+          CỔNG CA TRỰC TRỰC TUYẾN
+        </div>
+        <h1>Đăng Nhập Ca Trực</h1>
+        <p>Hệ thống quản lý lịch làm việc chuỗi quán cà phê</p>
+      </div>
+      <div class="login-body">
+        <div id="loginErr" class="err-box"></div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="inpHost">IP / Domain Máy chủ</label>
+            <input id="inpHost" type="text" value="localhost" placeholder="localhost hoặc caffefe.onrender.com">
+          </div>
+          <div class="field">
+            <label for="inpPort">Cổng WS</label>
+            <input id="inpPort" type="text" value="8887" placeholder="Trống = 443">
+          </div>
+          <div class="field">
+            <label for="inpProto">Giao thức</label>
+            <select id="inpProto">
+              <option value="ws">ws://</option>
+              <option value="wss">wss:// (TLS)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="inpUser">Tên đăng nhập</label>
+            <input id="inpUser" type="text" value="nv_an" autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="inpPass">Mật khẩu</label>
+            <input id="inpPass" type="password" value="123456" autocomplete="current-password">
+          </div>
+        </div>
+        <div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600">Chọn nhanh tài khoản mẫu (mật khẩu: 123456):</div>
+          <div class="quick-pills">
+            <button type="button" class="pill" onclick="fillDemo('nv_an')">Nhân viên (Q1)</button>
+            <button type="button" class="pill" onclick="fillDemo('nv_binh')">Thu ngân (Q1)</button>
+            <button type="button" class="pill" onclick="fillDemo('quanly1')">Quản lý Q1</button>
+            <button type="button" class="pill" onclick="fillDemo('lanhdao')">Lãnh đạo chuỗi</button>
+          </div>
+        </div>
+        <button id="btnLogin" class="btn btn-primary" style="width:100%;height:42px;font-size:14px" onclick="doLogin()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          Kết nối &amp; Đăng nhập
+        </button>
+      </div>
     </div>
   </div>
 </div>
@@ -1410,6 +1463,225 @@ function statusVi(st) {
   return ({ OPEN:'Đang mở', FULL:'Đã đủ', CLOSED:'Đã đóng', PENDING:'Chờ duyệt', APPROVED:'Đã duyệt',
     REJECTED:'Từ chối', CANCELLED:'Đã hủy', CHECKED_IN:'Đang trong ca', COMPLETED:'Hoàn tất', ACCEPTED:'Đã có người nhận' })[st] || st;
 }
+
+// === MÔ HÌNH TÁCH CÀ PHÊ LATTE 3D TƯƠNG TÁC (HTML5 CANVAS 3D MESH — KHÔNG CẦN CDN) ===
+(function initCoffeeCup3D() {
+  const cv = document.getElementById('cup3dCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = 300, H = 275;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  const quads = [];
+  const N = 34; // số lát xoay tròn
+
+  // Hàm tạo mặt xoay 3D quanh trục Y từ đường sinh [r, y]
+  function addLathe(profile, baseRgb, specStrength) {
+    for (let j = 0; j < profile.length - 1; j++) {
+      const [r1, y1] = profile[j], [r2, y2] = profile[j + 1];
+      for (let i = 0; i < N; i++) {
+        const a1 = (i / N) * Math.PI * 2, a2 = ((i + 1) / N) * Math.PI * 2;
+        quads.push({
+          pts: [
+            [r1 * Math.cos(a1), y1, r1 * Math.sin(a1)],
+            [r1 * Math.cos(a2), y1, r1 * Math.sin(a2)],
+            [r2 * Math.cos(a2), y2, r2 * Math.sin(a2)],
+            [r2 * Math.cos(a1), y2, r2 * Math.sin(a1)]
+          ],
+          rgb: baseRgb,
+          spec: specStrength || 0.25
+        });
+      }
+    }
+  }
+
+  // 1. Đĩa lót sứ trắng kem + viền vàng
+  addLathe([[0, 48], [45, 48], [76, 43], [92, 36], [95, 34]], [244, 236, 224], 0.35);
+  addLathe([[91, 36.2], [95.5, 33.8]], [217, 155, 38], 0.65);
+
+  // 2. Thân tách sứ bo bầu mềm mại + viền miệng mạ vàng
+  addLathe([
+    [0, 44], [30, 44], [39, 38], [48, 22], [54, 0], [57, -22], [58, -36]
+  ], [250, 244, 235], 0.42);
+  addLathe([[57.2, -33], [58.6, -37.5], [55.2, -37.5]], [222, 160, 42], 0.7);
+
+  // 3. Thành trong tách
+  addLathe([[55.2, -37.5], [53.5, -28]], [225, 212, 196], 0.15);
+
+  // 4. Mặt cà phê Espresso Crema + trái tim Latte Art ở giữa
+  const rings = [0, 12, 25, 39, 53.6];
+  for (let j = 0; j < rings.length - 1; j++) {
+    const r1 = rings[j], r2 = rings[j + 1];
+    for (let i = 0; i < N; i++) {
+      const a1 = (i / N) * Math.PI * 2, a2 = ((i + 1) / N) * Math.PI * 2;
+      const am = (a1 + a2) * 0.5, rm = (r1 + r2) * 0.5;
+      const hx = (rm * Math.cos(am)) / 24, hz = (rm * Math.sin(am)) / 24;
+      // Công thức hình trái tim Latte Art trên mặt phẳng (hx, hz)
+      const heartEq = Math.pow(hx * hx + hz * hz - 0.72, 3) - hx * hx * Math.pow(-hz + 0.15, 3);
+      const isFoam = heartEq < 0 && rm < 34;
+      const rgb = isFoam ? [246, 233, 212] : (rm > 44 ? [112, 62, 30] : [156, 94, 46]);
+      quads.push({
+        pts: [
+          [r1 * Math.cos(a1), -29, r1 * Math.sin(a1)],
+          [r1 * Math.cos(a2), -29, r1 * Math.sin(a2)],
+          [r2 * Math.cos(a2), -29, r2 * Math.sin(a2)],
+          [r2 * Math.cos(a1), -29, r2 * Math.sin(a1)]
+        ],
+        rgb,
+        spec: 0.18
+      });
+    }
+  }
+
+  // 5. Quai cầm tách 3D (ống cong gắn bên phải thân tách)
+  const hSegs = 16, tubeSegs = 10, tubeR = 5.4;
+  const hPath = [];
+  for (let k = 0; k <= hSegs; k++) {
+    const t = (k / hSegs) * Math.PI - Math.PI / 2;
+    const cx = 53 + Math.cos(t) * 26;
+    const cy = -4 - Math.sin(t) * 21;
+    hPath.push([cx, cy]);
+  }
+  for (let k = 0; k < hSegs; k++) {
+    const [x1, y1] = hPath[k], [x2, y2] = hPath[k + 1];
+    const tx1 = hPath[Math.min(hSegs, k + 1)][0] - hPath[Math.max(0, k - 1)][0];
+    const ty1 = hPath[Math.min(hSegs, k + 1)][1] - hPath[Math.max(0, k - 1)][1];
+    const len1 = Math.hypot(tx1, ty1) || 1;
+    const nx1 = -ty1 / len1, ny1 = tx1 / len1;
+
+    const tx2 = hPath[Math.min(hSegs, k + 2)][0] - hPath[k][0];
+    const ty2 = hPath[Math.min(hSegs, k + 2)][1] - hPath[k][1];
+    const len2 = Math.hypot(tx2, ty2) || 1;
+    const nx2 = -ty2 / len2, ny2 = tx2 / len2;
+
+    for (let s = 0; s < tubeSegs; s++) {
+      const b1 = (s / tubeSegs) * Math.PI * 2, b2 = ((s + 1) / tubeSegs) * Math.PI * 2;
+      const p = (cx, cy, nx, ny, b) => [
+        cx + nx * Math.cos(b) * tubeR,
+        cy + ny * Math.cos(b) * tubeR,
+        Math.sin(b) * tubeR
+      ];
+      quads.push({
+        pts: [p(x1, y1, nx1, ny1, b1), p(x1, y1, nx1, ny1, b2), p(x2, y2, nx2, ny2, b2), p(x2, y2, nx2, ny2, b1)],
+        rgb: [245, 236, 222],
+        spec: 0.45
+      });
+    }
+  }
+
+  // Làn khói nóng bay lên mềm mại
+  const steams = Array.from({ length: 14 }, (_, i) => ({
+    phase: (i / 14) * Math.PI * 2,
+    y: -36 - (i * 5.5),
+    r: 6 + (i % 4) * 3,
+    ox: ((i % 3) - 1) * 11
+  }));
+
+  let rotY = 0.45, rotX = 0.44;
+  let dragging = false, lastX = 0, lastY = 0;
+
+  cv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    rotY += (e.clientX - lastX) * 0.012;
+    rotX = Math.max(0.12, Math.min(1.05, rotX + (e.clientY - lastY) * 0.009));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  cv.addEventListener('pointerup', () => { dragging = false; });
+
+  const light = [-0.48, -0.68, -0.55];
+
+  function rotPoint([x, y, z], cy, sy, cx, sx) {
+    const x1 = x * cy - z * sy;
+    const z1 = x * sy + z * cy;
+    const y2 = y * cx - z1 * sx;
+    const z2 = y * sx + z1 * cx;
+    return [x1, y2, z2];
+  }
+
+  function frame(ts) {
+    if (document.getElementById('loginView').style.display !== 'none') {
+      if (!dragging) rotY += 0.008;
+      ctx.clearRect(0, 0, W, H);
+
+      // Bóng đổ mềm dưới đáy đĩa
+      const grad = ctx.createRadialGradient(W / 2, H / 2 + 64, 10, W / 2, H / 2 + 64, 105);
+      grad.addColorStop(0, 'rgba(0,0,0,0.46)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, H / 2 + 64, 102, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const fov = 340, camZ = 310;
+
+      const drawList = quads.map(q => {
+        const tp = q.pts.map(pt => rotPoint(pt, cy, sy, cx, sx));
+        const zAvg = (tp[0][2] + tp[1][2] + tp[2][2] + tp[3][2]) * 0.25;
+        // Pháp tuyến mặt để tính ánh sáng Phong
+        const ux = tp[1][0] - tp[0][0], uy = tp[1][1] - tp[0][1], uz = tp[1][2] - tp[0][2];
+        const vx = tp[3][0] - tp[0][0], vy = tp[3][1] - tp[0][1], vz = tp[3][2] - tp[0][2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nx /= nl; ny /= nl; nz /= nl;
+        if (nz > 0) { nx = -nx; ny = -ny; nz = -nz; }
+        const diff = Math.max(0, -(nx * light[0] + ny * light[1] + nz * light[2]));
+        const spec = Math.pow(diff, 14) * q.spec * 95;
+        const shade = 0.48 + diff * 0.56;
+        const r = Math.min(255, Math.round(q.rgb[0] * shade + spec));
+        const g = Math.min(255, Math.round(q.rgb[1] * shade + spec));
+        const b = Math.min(255, Math.round(q.rgb[2] * shade + spec));
+
+        const proj = tp.map(([px, py, pz]) => {
+          const s = fov / (camZ + pz);
+          return [W / 2 + px * s, H / 2 + 12 + py * s];
+        });
+        return { zAvg, proj, col: `rgb(${r},${g},${b})` };
+      });
+
+      drawList.sort((a, b) => b.zAvg - a.zAvg);
+      for (const item of drawList) {
+        ctx.fillStyle = item.col;
+        ctx.strokeStyle = item.col;
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(item.proj[0][0], item.proj[0][1]);
+        ctx.lineTo(item.proj[1][0], item.proj[1][1]);
+        ctx.lineTo(item.proj[2][0], item.proj[2][1]);
+        ctx.lineTo(item.proj[3][0], item.proj[3][1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Vẽ làn hơi nóng bay lên trên miệng tách
+      const tSec = ts * 0.0016;
+      for (const st of steams) {
+        st.y -= 0.35;
+        if (st.y < -112) st.y = -34;
+        const prog = (-34 - st.y) / 78;
+        const alpha = Math.sin(prog * Math.PI) * 0.22;
+        const sway = Math.sin(tSec + st.phase) * 9;
+        const [rx, ry, rz] = rotPoint([st.ox + sway, st.y, 0], 1, 0, cx, sx);
+        const s = fov / (camZ + rz);
+        const sx2 = W / 2 + rx * s, sy2 = H / 2 + 12 + ry * s;
+        const rg = ctx.createRadialGradient(sx2, sy2, 1, sx2, sy2, (st.r + prog * 12) * s);
+        rg.addColorStop(0, `rgba(255,248,240,${alpha.toFixed(3)})`);
+        rg.addColorStop(1, 'rgba(255,248,240,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(sx2, sy2, (st.r + prog * 12) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
