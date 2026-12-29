@@ -1444,15 +1444,25 @@ public class SqlServerShiftStore implements ShiftStore {
             StringBuilder reason = new StringBuilder();
             if (actor.branchId != null && actor.branchId == s.branchId) {
                 score += 35;
-                reason.append("đúng chi nhánh, ");
+                reason.append("đúng chi nhánh (+35đ), ");
+            } else {
+                reason.append("khác chi nhánh (-35đ), ");
             }
             if (actor.positionId != null && actor.positionId == s.positionId) {
                 score += 35;
-                reason.append("đúng vị trí, ");
+                reason.append("đúng vị trí (+35đ), ");
+            } else {
+                reason.append("khác vị trí (-35đ), ");
             }
             double emptyRatio = (double) s.getRemainingSlots() / s.maxSlots;
-            score += Math.round(emptyRatio * 30);
+            long slotPts = Math.round(emptyRatio * 30);
+            score += slotPts;
             reason.append("còn trống ").append(s.getRemainingSlots()).append("/").append(s.maxSlots).append(" slot");
+            if (slotPts < 30) {
+                reason.append(" (đã có người nhận -").append(30 - slotPts).append("đ)");
+            } else {
+                reason.append(" (+30đ)");
+            }
             candidates.add(new ScoredShift(s, score, reason.toString()));
         }
 

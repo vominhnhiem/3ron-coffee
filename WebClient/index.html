@@ -1083,10 +1083,13 @@
   </div>
 </div></div>
 
-<div id="textModal" class="modal-bg"><div class="modal" style="max-width:660px">
-  <div class="modal-head"><strong id="textModalTitle">Kết quả phân tích tối ưu</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('textModal')">✕</button></div>
-  <div class="modal-body"><div id="textModalBody" class="pre-box"></div></div>
-  <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('textModal')">Đóng</button></div>
+<div id="textModal" class="modal-bg"><div class="modal" style="max-width:700px">
+  <div class="modal-head"><strong id="textModalTitle">Gợi ý ca trực tối ưu</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('textModal')">✕</button></div>
+  <div class="modal-body" style="max-height:70vh;overflow-y:auto">
+    <div id="suggestCardsWrap"></div>
+    <div id="textModalBody" class="pre-box"></div>
+  </div>
+  <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal('textModal')">Đóng</button></div>
 </div></div>
 
 <div id="toastWrap" class="toast-wrap"></div>
@@ -1299,8 +1302,8 @@ function handleMessage(m) {
     return;
   }
   if (m.action === 'TEXT_RESULT') {
-    document.getElementById('textModalTitle').textContent = m.message || 'Phân tích tối ưu';
-    document.getElementById('textModalBody').textContent = m.textResult || '';
+    document.getElementById('textModalTitle').textContent = m.message || 'Gợi ý ca trực tối ưu';
+    renderTextOrSuggestModal(m.textResult || '');
     openModal('textModal');
     return;
   }
@@ -1892,6 +1895,94 @@ function submitRegisterShift() {
   const note = document.getElementById('mRegNote').value.trim();
   closeModal('registerModal');
   if (shiftId > 0) send({ action: 'REGISTER_SHIFT', shiftId, note });
+}
+
+// Hiển thị danh sách Gợi ý ca trực dạng thẻ trực quan kèm lý do cộng/trừ điểm và nút Đăng ký ngay
+function renderTextOrSuggestModal(text) {
+  const cardsEl = document.getElementById('suggestCardsWrap');
+  const preEl = document.getElementById('textModalBody');
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const items = [];
+  const rx = /^\d+\.\s+\[Ca #(\d+)\]\s+(.+?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\(([^)]+)\)\s*\|\s*Điểm:\s*(\d+)\/100\s*\((.+)\)$/;
+  lines.forEach(line => {
+    const m = line.match(rx);
+    if (m) {
+      items.push({
+        shiftId: parseInt(m[1], 10),
+        shiftName: m[2].trim(),
+        shiftDate: m[3],
+        timeRange: m[4],
+        score: parseInt(m[5], 10),
+        rawReason: m[6]
+      });
+    }
+  });
+
+  if (!items.length) {
+    cardsEl.innerHTML = '';
+    cardsEl.style.display = 'none';
+    preEl.style.display = 'block';
+    preEl.textContent = text || '';
+    return;
+  }
+
+  preEl.style.display = 'none';
+  cardsEl.style.display = 'block';
+  const myBranchId = state.user?.branchId;
+  const myPosId = state.user?.positionId;
+
+  cardsEl.innerHTML = `
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--cream)">
+      Thang điểm tối đa <strong>100đ</strong>: Đúng chi nhánh (<strong>+35đ</strong>) • Đúng vị trí (<strong>+35đ</strong>) • Độ trống slot (<strong>+30đ</strong>). Các ca trùng giờ đã tự động loại bỏ.
+    </div>
+    ${items.map((it, idx) => {
+      const s = (state.data?.shifts || []).find(x => x.shiftId === it.shiftId);
+      const tags = [];
+      if (s) {
+        if (myBranchId != null && myBranchId === s.branchId) {
+          tags.push('<span class="badge b-approved">✓ Đúng chi nhánh (+35đ)</span>');
+        } else {
+          tags.push('<span class="badge b-rejected">−35đ: Khác chi nhánh</span>');
+        }
+        if (myPosId != null && myPosId === s.positionId) {
+          tags.push('<span class="badge b-approved">✓ Đúng vị trí (+35đ)</span>');
+        } else {
+          tags.push(`<span class="badge b-rejected">−35đ: Khác vị trí (${esc(s.positionName)})</span>`);
+        }
+        const rem = Math.max(0, s.maxSlots - s.approvedCount - s.pendingCount);
+        const slotPts = s.maxSlots > 0 ? Math.round((rem / s.maxSlots) * 30) : 0;
+        if (slotPts >= 30) {
+          tags.push(`<span class="badge b-open">✓ Trống ${rem}/${s.maxSlots} slot (+30đ)</span>`);
+        } else {
+          tags.push(`<span class="badge b-pending">−${30 - slotPts}đ: Đã có người nhận (trống ${rem}/${s.maxSlots})</span>`);
+        }
+      } else {
+        it.rawReason.split(',').forEach(part => {
+          const p = part.trim();
+          if (!p) return;
+          const isNeg = p.includes('-') || p.includes('khác');
+          tags.push(`<span class="badge ${isNeg ? 'b-rejected' : 'b-approved'}">${esc(p)}</span>`);
+        });
+      }
+      const scoreColor = it.score >= 90 ? '#1B7F4C' : (it.score >= 65 ? '#B45309' : '#B91C1C');
+      const scoreBg = it.score >= 90 ? '#E8F7EE' : (it.score >= 65 ? '#FEF3C7' : '#FEE2E2');
+      return `
+        <div class="stagger-item" style="--i:${idx};border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#FFF;box-shadow:0 2px 8px rgba(34,21,14,0.04)">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+            <div>
+              <div style="font-weight:800;font-size:14.5px;color:var(--espresso)">#${idx + 1} • ${esc(it.shiftName)}</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:2px">
+                ${s ? esc(s.branchName) + ' • ' : ''}${it.shiftDate} (${it.timeRange})${s ? ' • <strong>' + fmtVnd(s.hourlyRate) + '/h</strong>' : ''}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+              <span style="padding:4px 10px;border-radius:999px;font-weight:800;font-size:12.5px;color:${scoreColor};background:${scoreBg}">${it.score}/100đ</span>
+              <button class="btn btn-primary btn-sm" onclick="closeModal('textModal');registerShift(${it.shiftId})">Đăng ký ngay</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${tags.join('')}</div>
+        </div>`;
+    }).join('')}`;
 }
 
 // Mở hộp thoại xem danh sách nhân sự đã duyệt / đang chờ trong 1 ca trực
