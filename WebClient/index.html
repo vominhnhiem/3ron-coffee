@@ -514,6 +514,12 @@
     <button class="nav-tab" data-tab="regs" onclick="switchTab('regs')">Đơn đăng ký <span id="badgePending" class="tab-badge hidden">0</span></button>
     <button class="nav-tab mgr-only" data-tab="users" onclick="switchTab('users')">Quản lý nhân sự</button>
     <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">Thống kê &amp; Nhật ký</button>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 0">
+      <label for="globalBranch" style="font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap">Chi nhánh:</label>
+      <select id="globalBranch" onchange="onGlobalBranchChange()" style="padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:#FFFDFB;font-size:12.5px;font-weight:600;color:var(--espresso)">
+        <option value="">Tất cả chi nhánh</option>
+      </select>
+    </div>
     <div id="navGlider" class="nav-glider"></div>
   </nav>
 
@@ -585,8 +591,17 @@
       </div>
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Bảng Chấm Công &amp; Ước Tính Lương</div>
+          <div>
+            <div class="card-title">Bảng Chấm Công &amp; Ước Tính Lương</div>
+            <div id="attSummary" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:2px"></div>
+          </div>
           <div class="toolbar">
+            <input id="fltAttSearch" type="text" placeholder="Tìm tên nhân viên, ca..." oninput="renderAttendance()">
+            <select id="fltAttStatus" onchange="renderAttendance()">
+              <option value="">Mọi trạng thái</option>
+              <option value="CHECKED_IN">Đang trong ca</option>
+              <option value="COMPLETED">Hoàn tất</option>
+            </select>
             <button class="btn btn-primary btn-sm" onclick="exportAttendanceCsv()">Xuất bảng công Excel (.CSV)</button>
           </div>
         </div>
@@ -1117,11 +1132,39 @@ function populateDropdowns() {
   if (!d) return;
   const bOpts = (d.branches || []).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
   const pOpts = (d.positions || []).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const gb = document.getElementById('globalBranch');
+  const prevGb = gb.value;
+  gb.innerHTML = '<option value="">Tất cả chi nhánh</option>' + bOpts;
+  if (state.user && state.user.roleCode === 'QUAN_LY' && state.user.branchId) {
+    gb.value = String(state.user.branchId);
+    gb.disabled = true;
+  } else {
+    gb.disabled = false;
+    if (prevGb) gb.value = prevGb;
+  }
   document.getElementById('fltBranch').innerHTML = '<option value="">Tất cả chi nhánh</option>' + bOpts;
+  if (gb.value) document.getElementById('fltBranch').value = gb.value;
   document.getElementById('mBranch').innerHTML = bOpts;
   document.getElementById('mPos').innerHTML = pOpts;
   document.getElementById('mUserBranch').innerHTML = '<option value="0">Toàn chuỗi</option>' + bOpts;
   document.getElementById('mUserPos').innerHTML = '<option value="0">-</option>' + pOpts;
+}
+
+function onGlobalBranchChange() {
+  const val = document.getElementById('globalBranch').value;
+  const fb = document.getElementById('fltBranch');
+  if (fb) fb.value = val;
+  renderAll();
+}
+
+// Kiểm tra 1 bản ghi có khớp với chi nhánh đang chọn ở thanh lọc toàn cục hay không
+function matchSelectedBranch(branchId, branchName) {
+  const sel = document.getElementById('globalBranch')?.value || '';
+  if (!sel) return true;
+  if (branchId !== undefined && branchId !== null && String(branchId) === sel) return true;
+  const bObj = (state.data?.branches || []).find(b => String(b.id) === sel);
+  if (!bObj) return true;
+  return rebrandText(branchName || '') === rebrandText(bObj.name || '');
 }
 
 function renderAll() {
@@ -1154,11 +1197,33 @@ function updateBadges() {
 
 function renderKpis() {
   const d = state.data;
+  const selBr = document.getElementById('globalBranch')?.value || '';
+  let totalShifts = d.totalShifts, openShifts = d.openShifts, fillRate = d.fillRatePercent;
+  let totalRegs = d.totalRegistrations, pendRegs = d.pendingRegistrations;
+  let openSwaps = d.openSwaps, activeChecks = d.activeCheckIns, attCount = (d.attendances || []).length;
+
+  if (selBr) {
+    const scShifts = (d.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName));
+    totalShifts = scShifts.length;
+    openShifts = scShifts.filter(s => s.status === 'OPEN').length;
+    const slots = scShifts.reduce((a, s) => a + (s.maxSlots || 0), 0);
+    const filled = scShifts.reduce((a, s) => a + (s.approvedCount || 0), 0);
+    fillRate = slots === 0 ? 0 : Math.round((filled * 1000) / slots) / 10;
+    const scRegs = (d.registrations || []).filter(r => matchSelectedBranch(null, r.branchName));
+    totalRegs = scRegs.length;
+    pendRegs = scRegs.filter(r => r.status === 'PENDING').length;
+    const scSwaps = (d.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName));
+    openSwaps = scSwaps.filter(sw => sw.status === 'OPEN' || sw.status === 'ACCEPTED').length;
+    const scAtts = (d.attendances || []).filter(a => matchSelectedBranch(null, a.branchName));
+    attCount = scAtts.length;
+    activeChecks = scAtts.filter(a => a.status === 'CHECKED_IN').length;
+  }
+
   const cards = [
-    { label: 'Tổng ca trực', num: d.totalShifts, suffix: '', sub: `${d.openShifts} ca đang mở` },
-    { label: 'Tỷ lệ lấp đầy', num: d.fillRatePercent, suffix: '%', isFloat: true, sub: `${d.totalRegistrations} lượt đăng ký` },
-    { label: 'Chờ duyệt / Đổi ca', raw: `${d.pendingRegistrations} / ${d.openSwaps}`, sub: 'Xử lý realtime' },
-    { label: 'Đang trong ca (Check-in)', num: d.activeCheckIns, suffix: '', sub: `${(d.attendances||[]).length} bản ghi công` },
+    { label: 'Tổng ca trực', num: totalShifts, suffix: '', sub: `${openShifts} ca đang mở` },
+    { label: 'Tỷ lệ lấp đầy', num: fillRate, suffix: '%', isFloat: true, sub: `${totalRegs} lượt đăng ký` },
+    { label: 'Chờ duyệt / Đổi ca', raw: `${pendRegs} / ${openSwaps}`, sub: 'Xử lý realtime' },
+    { label: 'Đang trong ca (Check-in)', num: activeChecks, suffix: '', sub: `${attCount} bản ghi công` },
     { label: 'Thiết bị Online', num: d.onlineClients, suffix: '', sub: 'Đang kết nối' }
   ];
   const grid = document.getElementById('kpiGrid');
@@ -1230,7 +1295,7 @@ function renderShifts() {
 
 function renderCalendar() {
   const byDate = {};
-  (state.data.shifts || []).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
+  (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
   const dates = Object.keys(byDate).sort();
   document.getElementById('weekGrid').innerHTML = dates.map((dt, idx) => `
     <div class="day-col stagger-item" style="--i:${idx}">
@@ -1270,7 +1335,15 @@ function renderAttendance() {
     }).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Bạn chưa có ca nào được duyệt để chấm công.</td></tr>`;
   }
 
-  document.getElementById('tbAttendance').innerHTML = (d.attendances || []).map((a, idx) => `
+  const attList = getFilteredAttendances();
+  const totalHrs = Math.round(attList.reduce((sum, a) => sum + (Number(a.workedHours) || 0), 0) * 100) / 100;
+  const totalPay = attList.reduce((sum, a) => sum + (Number(a.estimatedPay) || 0), 0);
+  const sumEl = document.getElementById('attSummary');
+  if (sumEl) {
+    sumEl.textContent = `${attList.length} bản ghi • Tổng giờ công: ${totalHrs}h • Tổng lương ước tính: ${fmtVnd(totalPay)}`;
+  }
+
+  document.getElementById('tbAttendance').innerHTML = attList.map((a, idx) => `
     <tr class="stagger-item" style="--i:${idx}">
       <td><strong>${esc(a.fullName)}</strong></td>
       <td>${esc(a.shiftName)}<br><small style="color:var(--muted)">${esc(a.branchName)}</small></td>
@@ -1281,12 +1354,24 @@ function renderAttendance() {
       <td><strong>${a.workedHours}h</strong></td>
       <td><strong>${fmtVnd(a.estimatedPay)}</strong></td>
       <td><span class="badge b-${a.status.toLowerCase()}">${statusVi(a.status)}</span></td>
-    </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Chưa có dữ liệu chấm công.</td></tr>`;
+    </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Không có dữ liệu chấm công trong chi nhánh này.</td></tr>`;
+}
+
+function getFilteredAttendances() {
+  const q = (document.getElementById('fltAttSearch')?.value || '').toLowerCase();
+  const st = document.getElementById('fltAttStatus')?.value || '';
+  return (state.data?.attendances || []).filter(a => {
+    if (!matchSelectedBranch(null, a.branchName)) return false;
+    if (st && a.status !== st) return false;
+    if (q && !(a.fullName.toLowerCase().includes(q) || a.shiftName.toLowerCase().includes(q) || (a.branchName || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
 }
 
 function renderSwaps() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
-  document.getElementById('tbSwaps').innerHTML = (state.data.swaps || []).map((sw, idx) => {
+  const swapList = (state.data.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName));
+  document.getElementById('tbSwaps').innerHTML = swapList.map((sw, idx) => {
     let acts = '';
     if (isStaff && sw.status === 'OPEN' && sw.requesterUserId !== state.user.userId && (!sw.targetUserId || sw.targetUserId === state.user.userId)) {
       acts += `<button class="btn btn-primary btn-sm" onclick="send({action:'ACCEPT_SWAP',swapId:${sw.swapId},shiftId:${sw.shiftId}})">Nhận ca này</button> `;
@@ -1315,7 +1400,8 @@ function renderSwaps() {
 
 function renderRegs() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
-  document.getElementById('tbRegs').innerHTML = (state.data.registrations || []).map((r, idx) => {
+  const regList = (state.data.registrations || []).filter(r => matchSelectedBranch(null, r.branchName));
+  document.getElementById('tbRegs').innerHTML = regList.map((r, idx) => {
     let acts = '';
     if (!isStaff && r.status === 'PENDING') {
       acts = `<div class="toolbar">
@@ -1341,7 +1427,8 @@ function renderRegs() {
 }
 
 function renderUsers() {
-  document.getElementById('tbUsers').innerHTML = (state.data.users || []).map((u, idx) => `
+  const userList = (state.data.users || []).filter(u => !document.getElementById('globalBranch')?.value || matchSelectedBranch(u.branchId, u.branchName));
+  document.getElementById('tbUsers').innerHTML = userList.map((u, idx) => `
     <tr class="stagger-item" style="--i:${idx}">
       <td>#${u.userId}</td>
       <td><code>${esc(u.username)}</code></td>
@@ -1359,8 +1446,9 @@ function renderUsers() {
 
 function renderStatsAndHistory() {
   const d = state.data;
-  const maxH = Math.max(1, ...(d.workloads || []).map(w => w.totalHours || 0));
-  document.getElementById('workloadBars').innerHTML = (d.workloads || []).map((w, idx) => `
+  const wlList = (d.workloads || []).filter(w => matchSelectedBranch(w.branchId, w.branchName));
+  const maxH = Math.max(1, ...wlList.map(w => w.totalHours || 0));
+  document.getElementById('workloadBars').innerHTML = wlList.map((w, idx) => `
     <div class="bar-row stagger-item" style="--i:${idx}">
       <div><strong>${esc(w.fullName)}</strong><br><small style="color:var(--muted)">${esc(w.positionName)} • ${esc(w.branchName)}</small></div>
       <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round((w.totalHours/maxH)*100))}%"></div></div>
@@ -1518,23 +1606,25 @@ function openNotifModal() {
   openModal('notifModal');
 }
 
-// Xuất bảng chấm công ra file .CSV (UTF-8 BOM để Microsoft Excel hiển thị chuẩn tiếng Việt)
+// Xuất bảng chấm công ra file .CSV theo đúng chi nhánh & bộ lọc đang xem (UTF-8 BOM cho Excel)
 function exportAttendanceCsv() {
-  const rows = state.data?.attendances || [];
-  if (!rows.length) { toast('Chưa có dữ liệu chấm công để xuất.', true); return; }
+  const rows = getFilteredAttendances();
+  if (!rows.length) { toast('Không có dữ liệu chấm công trong chi nhánh đang chọn để xuất.', true); return; }
   const headers = ['ID','NhanVien','CaTruc','ChiNhanh','ViTri','Ngay','CheckIn','CheckOut','DiTre_Phut','GioCong','DonGia','UocTinhLuong_VND','TrangThai'];
   const lines = [headers.join(',')];
   rows.forEach(a => {
-    const cols = [a.attendanceId, a.fullName, a.shiftName, a.branchName, a.positionName, a.shiftDate,
+    const cols = [a.attendanceId, a.fullName, a.shiftName, rebrandText(a.branchName), a.positionName, a.shiftDate,
       a.checkInAt || '', a.checkOutAt || '', a.lateMinutes, a.workedHours, a.hourlyRate, a.estimatedPay, a.status];
     lines.push(cols.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `BangCong_MalzahaCoffe_${new Date().toISOString().slice(0,10)}.csv`;
+  const selBr = document.getElementById('globalBranch')?.selectedOptions?.[0]?.textContent || 'TatCa';
+  const slug = selBr.replace(/[^a-zA-Z0-9]+/g, '_');
+  a.download = `BangCong_MalzahaCoffe_${slug}_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
-  toast('Đã xuất file bảng công CSV cho Excel!');
+  toast(`Đã xuất ${rows.length} dòng bảng công CSV (${selBr})!`);
 }
 
 function openModal(id) {
