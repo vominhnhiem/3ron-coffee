@@ -183,7 +183,7 @@ public class ServerFxController {
         cfg.saveDefault();
         handleRefreshLinks();
         setRunningState(true);
-        appendLog("Đang khởi động Backend BaronCoffe...");
+        appendLog("Đang khởi động Backend baron-coffee...");
 
         new Thread(() -> {
             try {

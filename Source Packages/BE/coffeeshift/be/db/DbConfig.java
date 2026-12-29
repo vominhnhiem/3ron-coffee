@@ -107,7 +107,7 @@ public class DbConfig {
         p.setProperty("smtp.password", smtpPassword);
         p.setProperty("smtp.from", smtpFrom);
         try (FileOutputStream out = new FileOutputStream("db.properties")) {
-            p.store(out, "Cau hinh SQL Server, WebSocket/HTTP, TLS, JWT va SMTP (Saigon Brew V2)");
+            p.store(out, "Cau hinh SQL Server, WebSocket/HTTP, TLS, JWT va SMTP (baron-coffee V2)");
         } catch (Exception ignored) {
         }
     }

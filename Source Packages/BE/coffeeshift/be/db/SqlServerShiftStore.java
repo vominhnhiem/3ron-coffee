@@ -259,8 +259,9 @@ public class SqlServerShiftStore implements ShiftStore {
                 + "Body NVARCHAR(300) NOT NULL, "
                 + "IsRead BIT NOT NULL DEFAULT 0, "
                 + "CreatedAt DATETIME2(0) NOT NULL DEFAULT SYSDATETIME())",
-            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'Sài Gòn Brew', N'BaronCoffe') WHERE BranchName LIKE N'%Sài Gòn Brew%'",
-            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'MalzahaCoffe', N'BaronCoffe') WHERE BranchName LIKE N'%MalzahaCoffe%'"
+            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'Sài Gòn Brew', N'baron-coffee') WHERE BranchName LIKE N'%Sài Gòn Brew%'",
+            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'MalzahaCoffe', N'baron-coffee') WHERE BranchName LIKE N'%MalzahaCoffe%'",
+            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'BaronCoffe', N'baron-coffee') WHERE BranchName LIKE N'%BaronCoffe%'"
         };
         cachedBranches = null;
         try (Statement st = conn.createStatement()) {

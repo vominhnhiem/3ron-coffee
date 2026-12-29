@@ -14,5 +14,5 @@ if errorlevel 1 (
     exit /b 1
 )
 
-echo [2/2] Dang mo Saigon Brew Coffee V2 — Backend Server (NetBeans JFrame)...
+echo [2/2] Dang mo baron-coffee V2 — Backend Server (NetBeans JFrame)...
 "%JDK%\bin\java.exe" -Djava.library.path=lib -cp "build\classes;lib\*" coffeeshift.be.ui.ServerJFrame

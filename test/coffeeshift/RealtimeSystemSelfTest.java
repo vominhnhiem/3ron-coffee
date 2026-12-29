@@ -442,7 +442,7 @@ public class RealtimeSystemSelfTest {
         newU.password = "123456";
         newU.fullName = "Nguyễn Văn Kiểm Thử";
         newU.phone = "0909888777";
-        newU.email = "testv2@saigonbrew.vn";
+        newU.email = "testv2@baron-coffee.vn";
         newU.roleCode = "NHAN_VIEN";
         newU.branchId = 1;
         newU.positionId = 1;
