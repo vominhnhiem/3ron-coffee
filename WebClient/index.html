@@ -9,6 +9,8 @@
   <meta property="og:description" content="MalzahaCoffe — Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
   <!-- ĐỔI ICON TAB TRÌNH DUYỆT (FAVICON) TẠI DÒNG DƯỚI ĐÂY (hoặc trỏ href="favicon.png") -->
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241610'/%3E%3Cpath d='M24 14c0 4 4 4 4 8M34 12c0 4 4 4 4 8' stroke='%23F59E0B' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 26h30v13a13 13 0 0 1-13 13h-4a13 13 0 0 1-13-13V26z' fill='%23FAF6F0'/%3E%3Cpath d='M44 29h4a6 6 0 0 1 0 12h-4' stroke='%23F59E0B' stroke-width='4' fill='none'/%3E%3Crect x='14' y='26' width='30' height='4' fill='%23D97706'/%3E%3C/svg%3E">
+  <!-- Thư viện hiển thị mô hình 3D .glb kèm animation thật (Google model-viewer) -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <style>
     :root {
       --bg: #FAF6F0;
@@ -299,18 +301,31 @@
     }
     .mascot-stage {
       position: relative;
-      width: 196px;
-      height: 315px;
-      perspective: 760px;
+      width: 210px;
+      height: 320px;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
+      transition: transform .6s var(--ease-spring);
     }
-    .mascot-stage:active { cursor: grabbing; }
+    .mascot-stage.walking {
+      animation: baronStepAcross 1.35s ease-in-out;
+    }
+    @keyframes baronStepAcross {
+      0%   { transform: translateX(0) translateY(0); }
+      25%  { transform: translateX(16px) translateY(-10px); }
+      55%  { transform: translateX(-10px) translateY(-4px); }
+      80%  { transform: translateX(8px) translateY(-8px); }
+      100% { transform: translateX(0) translateY(0); }
+    }
+    .mascot-stage model-viewer {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      --poster-color: transparent;
+      position: relative;
+      z-index: 2;
+    }
     .mascot-aura {
       position: absolute;
       width: 170px;
@@ -635,13 +650,24 @@
   </nav>
 
   <div class="app-body">
-    <!-- MASCOT 3D XOAY BÊN TRÁI -->
-    <aside id="mascotRail" class="mascot-rail" aria-label="Mô hình 3D xoay">
+    <!-- MASCOT 3D BARON THẬT (GLB + ANIMATION: COMBINE CEREMONY -> DANCE -> WALK KHI ĐỔI TAB) -->
+    <aside id="mascotRail" class="mascot-rail" aria-label="Mô hình Baron 3D">
       <button type="button" class="mascot-hide-btn" title="Ẩn" aria-label="Ẩn mô hình 3D" onclick="toggleMascot(false)">✕</button>
-      <div id="mascotStage" class="mascot-stage" title="Kéo chuột để xoay 3D">
+      <div id="mascotStage" class="mascot-stage" title="Kéo chuột để xoay Baron 3D">
         <div class="mascot-aura"></div>
-        <div id="mascotRig" class="mascot-3d-rig"></div>
-        <div id="mascotShadow" class="mascot-shadow"></div>
+        <model-viewer
+          id="baronViewer"
+          src="baron.glb"
+          alt="Baron Nashor 3D"
+          camera-controls
+          disable-zoom
+          auto-rotate-delay="4000"
+          shadow-intensity="0.85"
+          exposure="1.18"
+          interaction-prompt="none"
+          camera-orbit="0deg 78deg 105%"
+          field-of-view="32deg"
+        ></model-viewer>
       </div>
     </aside>
 
@@ -1224,6 +1250,7 @@ function enterApp() {
   populateDropdowns();
   renderAll();
   requestAnimationFrame(updateNavGlider);
+  if (window.Baron3D) window.Baron3D.playEntrance();
 }
 
 // Quay về màn hình đăng nhập khi đăng xuất hoặc bị đẩy phiên
@@ -1242,8 +1269,9 @@ function doLogout() {
   returnToLogin();
 }
 
-// Chuyển đổi giữa 7 tab chức năng kèm hiệu ứng trượt thanh gạch chân
+// Chuyển đổi giữa 7 tab chức năng kèm hiệu ứng trượt thanh gạch chân và Baron bước đi (Walk)
 function switchTab(tab) {
+  const changed = state.activeTab !== tab;
   state.activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   updateNavGlider();
@@ -1257,6 +1285,7 @@ function switchTab(tab) {
     }
   });
   renderAll();
+  if (changed && window.Baron3D) window.Baron3D.playWalkThenDance();
 }
 
 // Tính vị trí và độ rộng để trượt thanh xanh dưới tab đang chọn
@@ -2111,7 +2140,7 @@ function statusVi(st) {
   requestAnimationFrame(frame);
 })();
 
-// === MÔ HÌNH 3D MASCOT BÊN TRÁI (14 LỚP ĐỘ DÀY TRANSLATEZ, XOAY 360° + KÉO CHUỘT) ===
+// === ĐIỀU KHIỂN MÔ HÌNH BARON 3D THẬT (baron.glb: Combine Ceremony -> Dance -> Walk khi đổi tab) ===
 function toggleMascot(show) {
   const rail = document.getElementById('mascotRail');
   const reopen = document.getElementById('mascotReopenBtn');
@@ -2121,85 +2150,95 @@ function toggleMascot(show) {
   localStorage.setItem('mz_mascot_hidden', show ? '0' : '1');
 }
 
-(function initLeftMascot3D() {
+(function initBaron3D() {
+  const viewer = document.getElementById('baronViewer');
   const stage = document.getElementById('mascotStage');
-  const rig = document.getElementById('mascotRig');
-  const shadow = document.getElementById('mascotShadow');
-  if (!stage || !rig) return;
+  if (!viewer || !stage) return;
 
   if (localStorage.getItem('mz_mascot_hidden') === '1') {
     toggleMascot(false);
   }
 
-  // Tạo 14 lát cắt xếp dọc trục Z (-13px -> +13px) để có độ dày khối gỗ/nhựa 3D khi xoay
-  const halfDepth = 13;
-  const totalSlices = 14;
-  for (let i = 0; i < totalSlices; i++) {
-    const z = -halfDepth + (i / (totalSlices - 1)) * (halfDepth * 2);
-    const img = document.createElement('img');
-    img.src = 'mascot_3d.png';
-    img.alt = '';
-    img.className = 'mascot-slice';
-    img.draggable = false;
-    const isFront = i === totalSlices - 1;
-    const isBack = i === 0;
-    if (isFront) {
-      img.style.transform = `translateZ(${z.toFixed(2)}px)`;
-      img.style.filter = 'drop-shadow(0 0 1px rgba(60,35,20,0.45))';
-    } else if (isBack) {
-      img.style.transform = `translateZ(${z.toFixed(2)}px) scaleX(-1)`;
-      img.style.filter = 'brightness(0.82) contrast(1.04)';
+  const ANIM_CEREMONY = 'AS_BaronNashorCombineCeremony';
+  const ANIM_DANCE = 'AS_BaronNashorYordleDance';
+  const ANIM_WALK = 'AS_BaronNashorYordleWalk';
+  const ANIM_IDLE = 'AS_BaronNashorYordleIdle1';
+
+  let loaded = false;
+  let pendingEntrance = false;
+  let walkTimer = null;
+  let danceTimer = null;
+
+  function playLoop(name) {
+    if (!loaded) return;
+    viewer.animationCrossfadeDuration = 300;
+    viewer.animationName = name;
+    viewer.play({ repetitions: Infinity });
+  }
+
+  function playEntrance() {
+    if (!loaded) {
+      pendingEntrance = true;
+      return;
+    }
+    clearTimeout(walkTimer);
+    clearTimeout(danceTimer);
+    stage.classList.remove('walking');
+    viewer.animationCrossfadeDuration = 0;
+    viewer.animationName = ANIM_CEREMONY;
+    viewer.currentTime = 0;
+    viewer.play({ repetitions: 1 });
+
+    // Khi animation Combine Ceremony kết thúc -> tự chuyển sang Dance lặp liên tục
+    const onDone = () => {
+      viewer.removeEventListener('finished', onDone);
+      clearTimeout(danceTimer);
+      playLoop(ANIM_DANCE);
+    };
+    viewer.addEventListener('finished', onDone);
+    // Dự phòng nếu sự kiện finished không nổ trên một số trình duyệt
+    danceTimer = setTimeout(() => {
+      viewer.removeEventListener('finished', onDone);
+      playLoop(ANIM_DANCE);
+    }, 3600);
+  }
+
+  function playWalkThenDance() {
+    if (!loaded) return;
+    if (document.getElementById('mascotRail')?.style.display === 'none') return;
+    clearTimeout(walkTimer);
+    clearTimeout(danceTimer);
+    viewer.animationCrossfadeDuration = 220;
+    viewer.animationName = ANIM_WALK;
+    viewer.play({ repetitions: Infinity });
+
+    // Kích hoạt lại hiệu ứng bước đi nhẹ ngang màn hình
+    stage.classList.remove('walking');
+    void stage.offsetWidth;
+    stage.classList.add('walking');
+
+    walkTimer = setTimeout(() => {
+      stage.classList.remove('walking');
+      playLoop(ANIM_DANCE);
+    }, 1350);
+  }
+
+  viewer.addEventListener('load', () => {
+    loaded = true;
+    const avail = viewer.availableAnimations || [];
+    if (pendingEntrance || document.getElementById('appShell').style.display !== 'none') {
+      pendingEntrance = false;
+      if (avail.includes(ANIM_CEREMONY)) {
+        playEntrance();
+      } else {
+        playLoop(avail.includes(ANIM_DANCE) ? ANIM_DANCE : ANIM_IDLE);
+      }
     } else {
-      const dist = Math.abs(i - (totalSlices - 1) / 2) / ((totalSlices - 1) / 2);
-      const bright = (0.36 + (1 - dist) * 0.22).toFixed(2);
-      img.style.transform = `translateZ(${z.toFixed(2)}px)`;
-      img.style.filter = `brightness(${bright}) sepia(0.28) saturate(1.1)`;
+      playLoop(avail.includes(ANIM_IDLE) ? ANIM_IDLE : (avail[0] || ''));
     }
-    rig.appendChild(img);
-  }
-
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let rotY = 0;
-  let rotX = 7;
-  let dragging = false;
-  let lastX = 0, lastY = 0;
-
-  stage.addEventListener('pointerdown', e => {
-    dragging = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    stage.setPointerCapture(e.pointerId);
   });
-  stage.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    rotY += (e.clientX - lastX) * 0.7;
-    rotX = Math.max(-28, Math.min(28, rotX - (e.clientY - lastY) * 0.45));
-    lastX = e.clientX;
-    lastY = e.clientY;
-  });
-  stage.addEventListener('pointerup', () => { dragging = false; });
-  stage.addEventListener('pointercancel', () => { dragging = false; });
 
-  function tick(ts) {
-    const appVisible = document.getElementById('appShell').style.display !== 'none';
-    const railHidden = document.getElementById('mascotRail').style.display === 'none';
-    if (appVisible && !railHidden) {
-      if (!dragging && !reduced) {
-        rotY = (rotY + 0.65) % 360;
-        rotX = 7 + Math.sin(ts * 0.0014) * 5;
-      }
-      const bob = reduced ? 0 : Math.sin(ts * 0.0022) * 8;
-      rig.style.transform = `translateY(${bob.toFixed(2)}px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
-      if (shadow) {
-        const sc = 1 - (bob / 48);
-        const op = (0.34 - bob * 0.012).toFixed(3);
-        shadow.style.transform = `scale(${sc.toFixed(3)}, ${sc.toFixed(3)})`;
-        shadow.style.opacity = op;
-      }
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
+  window.Baron3D = { playEntrance, playWalkThenDance, playDance: () => playLoop(ANIM_DANCE) };
 })();
 </script>
 </body>

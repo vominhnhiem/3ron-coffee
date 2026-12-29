@@ -70,14 +70,15 @@ public class WebPortalHttpServer {
         sendBytes(ex, 200, "application/json; charset=UTF-8", "{\"status\":\"OK\"}".getBytes(StandardCharsets.UTF_8));
     }
 
-    // Phục vụ file WebClient/index.html và ảnh tĩnh (.png) cùng thư mục (chống path traversal)
+    // Phục vụ file WebClient/index.html và tài nguyên tĩnh (.png, .glb) cùng thư mục (chống path traversal)
     private void handleIndex(HttpExchange ex) throws IOException {
         String reqPath = ex.getRequestURI().getPath();
-        if (reqPath != null && reqPath.endsWith(".png") && !reqPath.contains("..")) {
+        if (reqPath != null && !reqPath.contains("..") && (reqPath.endsWith(".png") || reqPath.endsWith(".glb"))) {
             String fileName = new File(reqPath).getName();
             File asset = new File(webRoot, fileName);
             if (asset.exists() && asset.isFile()) {
-                sendBytes(ex, 200, "image/png", Files.readAllBytes(asset.toPath()));
+                String mime = reqPath.endsWith(".glb") ? "model/gltf-binary" : "image/png";
+                sendBytes(ex, 200, mime, Files.readAllBytes(asset.toPath()));
                 return;
             }
             sendBytes(ex, 404, "text/plain; charset=UTF-8", "Not found".getBytes(StandardCharsets.UTF_8));
