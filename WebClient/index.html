@@ -813,7 +813,7 @@
               <option value="CHECKED_IN">Đang trong ca</option>
               <option value="COMPLETED">Hoàn tất</option>
             </select>
-            <button class="btn btn-primary btn-sm" onclick="exportAttendanceCsv()">Xuất bảng công Excel (.CSV)</button>
+            <button class="btn btn-primary btn-sm" onclick="exportAttendanceCsv()">Xuất bảng công Excel (.XLS)</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -2251,21 +2251,73 @@ function openNotifModal() {
 function exportAttendanceCsv() {
   const rows = getFilteredAttendances();
   if (!rows.length) { toast('Không có dữ liệu chấm công trong chi nhánh đang chọn để xuất.', true); return; }
-  const headers = ['ID','NhanVien','CaTruc','ChiNhanh','ViTri','Ngay','CheckIn','CheckOut','DiTre_Phut','GioCong','DonGia','UocTinhLuong_VND','TrangThai'];
-  const lines = [headers.join(',')];
-  rows.forEach(a => {
-    const cols = [a.attendanceId, a.fullName, a.shiftName, rebrandText(a.branchName), a.positionName, a.shiftDate,
-      a.checkInAt || '', a.checkOutAt || '', a.lateMinutes, a.workedHours, a.hourlyRate, a.estimatedPay, a.status];
-    lines.push(cols.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
-  });
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const selBr = document.getElementById('globalBranch')?.selectedOptions?.[0]?.textContent || 'Tất cả chi nhánh';
+  const selPos = document.getElementById('globalPosition')?.selectedOptions?.[0]?.textContent || 'Tất cả vị trí';
+  const vnNowStr = new Date(Date.now() + 7 * 3600 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+  const totalHrs = Math.round(rows.reduce((s, a) => s + (Number(a.workedHours) || 0), 0) * 100) / 100;
+  const totalPay = rows.reduce((s, a) => s + (Number(a.estimatedPay) || 0), 0);
+  const totalLate = rows.reduce((s, a) => s + (Number(a.lateMinutes) || 0), 0);
+  const fmtNum = n => Number(n || 0).toLocaleString('vi-VN');
+
+  const bodyRows = rows.map((a, idx) => {
+    const bg = idx % 2 === 1 ? '#FBF7F2' : '#FFFFFF';
+    const lateCell = a.lateMinutes > 0
+      ? `<td style="text-align:center;color:#B45309;font-weight:bold">${a.lateMinutes} phút</td>`
+      : `<td style="text-align:center;color:#1B7F4C">Đúng giờ</td>`;
+    const stText = a.status === 'COMPLETED' ? 'Hoàn tất' : (a.status === 'CHECKED_IN' ? 'Đang trong ca' : esc(a.status));
+    const stColor = a.status === 'COMPLETED' ? '#1B7F4C' : '#B45309';
+    return `<tr style="background:${bg}">
+      <td style="text-align:center">${idx + 1}</td>
+      <td style="font-weight:bold">${esc(a.fullName)}</td>
+      <td>${esc(a.shiftName)}</td>
+      <td>${esc(rebrandText(a.branchName))}</td>
+      <td style="text-align:center">${esc(a.positionName || '')}</td>
+      <td style="text-align:center;mso-number-format:'\\@'">${esc(a.shiftDate)}</td>
+      <td style="text-align:center;mso-number-format:'\\@'">${esc(a.checkInAt || '-')}</td>
+      <td style="text-align:center;mso-number-format:'\\@'">${esc(a.checkOutAt || '-')}</td>
+      ${lateCell}
+      <td style="text-align:right;font-weight:bold">${a.workedHours}</td>
+      <td style="text-align:right">${fmtNum(a.hourlyRate)}</td>
+      <td style="text-align:right;font-weight:bold;color:#1B7F4C">${fmtNum(a.estimatedPay)}</td>
+      <td style="text-align:center;font-weight:bold;color:${stColor}">${stText}</td>
+    </tr>`;
+  }).join('');
+
+  const html = `\uFEFF<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"><style>
+  body { font-family: Arial, sans-serif; font-size: 11pt; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #C8B8A8; padding: 6px 10px; vertical-align: middle; }
+  th { background: #3B2314; color: #FFFFFF; font-weight: bold; text-align: center; }
+</style></head>
+<body>
+  <table>
+    <tr><td colspan="13" style="border:none;font-size:15pt;font-weight:bold;color:#3B2314;text-align:center;padding:10px">BẢNG CHẤM CÔNG &amp; ƯỚC TÍNH LƯƠNG — BARON-COFFEE</td></tr>
+    <tr><td colspan="13" style="border:none;font-size:10.5pt;color:#555;text-align:center;padding-bottom:10px">Chi nhánh: <b>${esc(selBr)}</b> &nbsp;|&nbsp; Vị trí: <b>${esc(selPos)}</b> &nbsp;|&nbsp; Xuất lúc: ${vnNowStr} (UTC+7)</td></tr>
+    <tr>
+      <th>STT</th><th>Nhân viên</th><th>Ca trực</th><th>Chi nhánh</th><th>Vị trí</th>
+      <th>Ngày trực</th><th>Giờ Check-in</th><th>Giờ Check-out</th><th>Đi trễ</th>
+      <th>Giờ công (h)</th><th>Đơn giá (VNĐ/h)</th><th>Ước tính lương (VNĐ)</th><th>Trạng thái</th>
+    </tr>
+    ${bodyRows}
+    <tr style="background:#EFE6DD;font-weight:bold">
+      <td colspan="8" style="text-align:right">TỔNG CỘNG (${rows.length} bản ghi):</td>
+      <td style="text-align:center;color:#B45309">${totalLate} phút</td>
+      <td style="text-align:right">${totalHrs}</td>
+      <td></td>
+      <td style="text-align:right;color:#1B7F4C">${fmtNum(totalPay)} đ</td>
+      <td></td>
+    </tr>
+  </table>
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  const selBr = document.getElementById('globalBranch')?.selectedOptions?.[0]?.textContent || 'TatCa';
-  const slug = selBr.replace(/[^a-zA-Z0-9]+/g, '_');
-  a.download = `BangCong_baron-coffee_${slug}_${new Date().toISOString().slice(0,10)}.csv`;
+  const slug = selBr.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_');
+  a.download = `BangCong_baron-coffee_${slug}_${new Date().toISOString().slice(0,10)}.xls`;
   a.click();
-  toast(`Đã xuất ${rows.length} dòng bảng công CSV (${selBr})!`);
+  toast(`Đã xuất bảng công Excel đẹp (${rows.length} dòng — ${selBr})!`);
 }
 
 // Mở hộp thoại modal theo id
