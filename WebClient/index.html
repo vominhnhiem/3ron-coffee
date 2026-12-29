@@ -1070,10 +1070,16 @@
   </div>
 </div></div>
 
-<div id="registerModal" class="modal-bg"><div class="modal" style="max-width:440px">
-  <div class="modal-head"><strong>Đăng ký ca trực</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('registerModal')">✕</button></div>
+<div id="registerModal" class="modal-bg"><div class="modal" style="max-width:460px">
+  <div class="modal-head"><strong id="regModalTitle">Đăng ký ca trực</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('registerModal')">✕</button></div>
   <div class="modal-body">
     <input type="hidden" id="mRegShiftId">
+    <div id="mRegSlotInfo" style="padding:8px 10px;border-radius:9px;background:var(--cream);font-size:12.5px;margin-bottom:10px;display:none"></div>
+    <div class="field" id="mRegPosWrap" style="display:none">
+      <label for="mRegShiftSelect">Chọn vị trí muốn đăng ký</label>
+      <select id="mRegShiftSelect" onchange="onRegShiftSelectChange()"></select>
+      <div id="mRegPosWarn" class="hidden" style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#FEF3C7;border:1px solid #F59E0B;color:#92400E;font-size:12.5px;font-weight:600"></div>
+    </div>
     <div class="field">
       <label for="mRegNote">Ghi chú đăng ký ca (có thể để trống)</label>
       <textarea id="mRegNote" rows="2" placeholder="VD: Có thể đến sớm 15 phút chuẩn bị máy pha"></textarea>
@@ -1081,7 +1087,7 @@
   </div>
   <div class="modal-foot">
     <button class="btn btn-outline" onclick="closeModal('registerModal')">Hủy</button>
-    <button class="btn btn-primary" onclick="submitRegisterShift()">Xác nhận đăng ký</button>
+    <button class="btn btn-primary" onclick="submitRegisterShift()">Tiếp tục đăng ký</button>
   </div>
 </div></div>
 
@@ -1645,7 +1651,49 @@ function renderKpis() {
   });
 }
 
-// Hiển thị bảng Ca trực theo bộ lọc và quyền từng vai trò
+// Gom các ca cùng Chi nhánh + Ngày + Khung giờ thành 1 nhóm gọn để hiển thị chung trên Ca trực & Lịch tuần
+let _shiftGroupsCache = {};
+function deriveSlotTitle(shifts) {
+  const first = shifts[0];
+  if (!first) return 'Ca trực';
+  const t = `${first.startTime}-${first.endTime}`;
+  if (t === '06:00-12:00' || t === '07:00-12:00') return 'Ca Sáng';
+  if (t === '12:00-17:00') return 'Ca Chiều';
+  if (t === '17:00-22:00') return 'Ca Tối';
+  return first.shiftName.split(' - ')[0].trim() || first.shiftName;
+}
+
+function groupShiftsBySlot(shifts) {
+  const map = new Map();
+  (shifts || []).forEach(s => {
+    const key = `${s.branchId}|${s.shiftDate}|${s.startTime}|${s.endTime}`;
+    if (!map.has(key)) {
+      map.set(key, {
+        key,
+        branchId: s.branchId,
+        branchName: s.branchName,
+        shiftDate: s.shiftDate,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        shifts: []
+      });
+    }
+    map.get(key).shifts.push(s);
+  });
+  const groups = Array.from(map.values()).map(g => {
+    g.title = deriveSlotTitle(g.shifts);
+    g.totalApproved = g.shifts.reduce((a, x) => a + (x.approvedCount || 0), 0);
+    g.totalPending = g.shifts.reduce((a, x) => a + (x.pendingCount || 0), 0);
+    g.totalSlots = g.shifts.reduce((a, x) => a + (x.maxSlots || 0), 0);
+    g.openShifts = g.shifts.filter(x => x.status === 'OPEN');
+    g.status = g.openShifts.length > 0 ? 'OPEN' : (g.shifts.some(x => x.status === 'FULL') ? 'FULL' : 'CLOSED');
+    _shiftGroupsCache[g.key] = g;
+    return g;
+  });
+  return groups;
+}
+
+// Hiển thị bảng Ca trực gom gọn theo từng khung giờ (bấm Đăng ký -> chọn vị trí)
 function renderShifts() {
   const d = state.data;
   const q = (document.getElementById('fltSearch').value || '').toLowerCase();
@@ -1661,32 +1709,50 @@ function renderShifts() {
     return true;
   });
 
-  document.getElementById('tbShifts').innerHTML = list.map((s, idx) => {
-    const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId);
+  const myRegsByShift = {};
+  if (isStaff) {
+    (d.registrations || []).forEach(r => {
+      if (r.userId === state.user.userId && (r.status === 'PENDING' || r.status === 'APPROVED')) {
+        myRegsByShift[r.shiftId] = r;
+      }
+    });
+  }
+
+  const groups = groupShiftsBySlot(list);
+  document.getElementById('tbShifts').innerHTML = groups.map((g, idx) => {
+    const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === g.branchId);
+    const keyArg = encodeURIComponent(g.key);
+    const posPills = g.shifts.map(s => {
+      const cls = s.status === 'OPEN' ? 'b-open' : (s.status === 'FULL' ? 'b-approved' : 'b-closed');
+      return `<span class="badge ${cls}" style="margin:2px 4px 2px 0;font-size:11.5px">${esc(s.positionName)} <strong>${s.approvedCount}/${s.maxSlots}</strong></span>`;
+    }).join('');
+    const myGroupReg = isStaff ? g.shifts.map(s => myRegsByShift[s.shiftId]).find(Boolean) : null;
+
     let acts = '';
-    if (isStaff && s.status === 'OPEN') {
-      acts = `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();registerShift(${s.shiftId})">Đăng ký</button>`;
+    if (isStaff) {
+      if (myGroupReg) {
+        acts = `<span class="badge b-${myGroupReg.status.toLowerCase()}">${statusVi(myGroupReg.status)} (${esc(myGroupReg.positionName)})</span>`;
+      } else if (g.openShifts.length > 0) {
+        acts = `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();openGroupRegister('${keyArg}')">Đăng ký</button>`;
+      }
     } else if (canManage) {
-      const nextSt = s.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
-      acts = `<div class="toolbar">
-        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openShiftModalById(${s.shiftId})">Sửa</button>
-        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'})">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
-      </div>`;
+      acts = `<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openGroupDetail('${keyArg}')">Quản lý (${g.shifts.length})</button>`;
     }
-    return `<tr class="stagger-item" style="--i:${idx};cursor:pointer" title="Bấm để xem nhân sự tham gia ca" onclick="openShiftDetail(${s.shiftId})">
-      <td><strong>#${s.shiftId}</strong></td>
-      <td><strong>${esc(s.shiftName)}</strong></td>
-      <td>${esc(s.branchName)}</td>
-      <td>${esc(s.positionName)}<br><small style="color:var(--muted)">${fmtVnd(s.hourlyRate)}/h</small></td>
-      <td>${s.shiftDate}<br><small style="color:var(--muted)">${s.startTime} - ${s.endTime}</small></td>
-      <td><strong>${s.approvedCount}/${s.maxSlots}</strong> <small style="color:var(--muted)">(+${s.pendingCount} chờ)</small></td>
-      <td><span class="badge b-${s.status.toLowerCase()}">${statusVi(s.status)}</span></td>
+
+    return `<tr class="stagger-item" style="--i:${idx};cursor:pointer" title="Bấm để xem nhân sự & chi tiết từng vị trí" onclick="openGroupDetail('${keyArg}')">
+      <td><strong>#${g.shifts[0].shiftId}</strong>${g.shifts.length > 1 ? `<br><small style="color:var(--muted)">+${g.shifts.length - 1} vị trí</small>` : ''}</td>
+      <td><strong>${esc(g.title)}</strong></td>
+      <td>${esc(g.branchName)}</td>
+      <td><div style="display:flex;flex-wrap:wrap;align-items:center">${posPills}</div></td>
+      <td>${g.shiftDate}<br><small style="color:var(--muted)">${g.startTime} - ${g.endTime}</small></td>
+      <td><strong>${g.totalApproved}/${g.totalSlots}</strong> <small style="color:var(--muted)">(+${g.totalPending} chờ)</small></td>
+      <td><span class="badge b-${g.status.toLowerCase()}">${statusVi(g.status)}</span></td>
       <td>${acts || '-'}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Không có ca trực nào khớp bộ lọc.</td></tr>`;
 }
 
-// Hiển thị lịch làm việc gom theo từng ngày/tuần kèm nút Đăng ký nhanh trên từng ô ca
+// Hiển thị lịch làm việc gom theo từng ngày/tuần (mỗi khung giờ gộp 1 thẻ, bấm Đăng ký -> chọn vị trí)
 function renderCalendar() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
   const myRegsByShift = {};
@@ -1697,32 +1763,37 @@ function renderCalendar() {
       }
     });
   }
+  const filtered = (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName) && matchSelectedPosition(s.positionId, s.positionName));
+  const groups = groupShiftsBySlot(filtered);
   const byDate = {};
-  (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName) && matchSelectedPosition(s.positionId, s.positionName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
+  groups.forEach(g => { (byDate[g.shiftDate] ||= []).push(g); });
   const dates = Object.keys(byDate).sort();
   document.getElementById('weekGrid').innerHTML = dates.map((dt, idx) => `
     <div class="day-col stagger-item" style="--i:${idx}">
-      <div class="day-title">${dt} (${byDate[dt].length} ca)</div>
-      ${byDate[dt].map(s => {
+      <div class="day-title">${dt} (${byDate[dt].length} khung ca)</div>
+      ${byDate[dt].map(g => {
+        const keyArg = encodeURIComponent(g.key);
+        const myGroupReg = isStaff ? g.shifts.map(s => myRegsByShift[s.shiftId]).find(Boolean) : null;
         let actionHtml = '';
         if (isStaff) {
-          const myReg = myRegsByShift[s.shiftId];
-          if (myReg) {
-            actionHtml = `<span class="badge b-${myReg.status.toLowerCase()}">${statusVi(myReg.status)}</span>`;
-          } else if (s.status === 'OPEN') {
-            actionHtml = `<button class="btn btn-primary btn-sm" style="padding:3px 10px;font-size:12px" onclick="event.stopPropagation();registerShift(${s.shiftId})">Đăng ký</button>`;
+          if (myGroupReg) {
+            actionHtml = `<span class="badge b-${myGroupReg.status.toLowerCase()}">${statusVi(myGroupReg.status)}</span>`;
+          } else if (g.openShifts.length > 0) {
+            actionHtml = `<button class="btn btn-primary btn-sm" style="padding:3px 10px;font-size:12px" onclick="event.stopPropagation();openGroupRegister('${keyArg}')">Đăng ký</button>`;
           } else {
-            actionHtml = `<span class="badge b-${s.status.toLowerCase()}">${statusVi(s.status)}</span>`;
+            actionHtml = `<span class="badge b-${g.status.toLowerCase()}">${statusVi(g.status)}</span>`;
           }
-        } else if (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId) {
-          actionHtml = `<button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px" onclick="event.stopPropagation();openShiftModalById(${s.shiftId})">Sửa</button>`;
+        } else if (state.user.roleCode === 'LANH_DAO' || state.user.branchId === g.branchId) {
+          actionHtml = `<button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px" onclick="event.stopPropagation();openGroupDetail('${keyArg}')">Quản lý</button>`;
         }
+        const posSummary = g.shifts.map(s => `${esc(s.positionName)} ${s.approvedCount}/${s.maxSlots}`).join(' • ');
         return `
-        <div class="shift-chip ${s.status.toLowerCase()}" style="cursor:pointer" title="Bấm để xem nhân sự tham gia ca" onclick="openShiftDetail(${s.shiftId})">
-          <strong>${esc(s.shiftName)}</strong><br>
-          <span>${s.startTime}–${s.endTime} • ${esc(s.branchName)}</span>
+        <div class="shift-chip ${g.status.toLowerCase()}" style="cursor:pointer" title="Bấm để xem nhân sự tham gia ca" onclick="openGroupDetail('${keyArg}')">
+          <strong>${esc(g.title)}</strong> <small style="color:var(--muted)">(${g.startTime}–${g.endTime})</small><br>
+          <span style="font-size:12px">${esc(g.branchName)}</span><br>
+          <span style="font-size:11.5px;color:var(--muted)">${posSummary}</span>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px">
-            <span style="font-weight:700">${s.approvedCount}/${s.maxSlots} người</span>
+            <span style="font-weight:700">${g.totalApproved}/${g.totalSlots} người</span>
             ${actionHtml}
           </div>
         </div>`;
@@ -1997,8 +2068,52 @@ function runConfirmedAction() {
   if (fn) fn();
 }
 
+// Mở hộp thoại chọn vị trí và đăng ký ca từ 1 khung giờ đã gộp
+function openGroupRegister(encodedKey) {
+  const g = _shiftGroupsCache[decodeURIComponent(encodedKey)];
+  if (!g || !g.openShifts.length) return;
+  const posWrap = document.getElementById('mRegPosWrap');
+  const posSel = document.getElementById('mRegShiftSelect');
+  const infoBox = document.getElementById('mRegSlotInfo');
+
+  document.getElementById('regModalTitle').textContent = `Đăng ký ${g.title}`;
+  infoBox.style.display = 'block';
+  infoBox.innerHTML = `<strong>${esc(g.branchName)}</strong> • ${g.shiftDate} (${g.startTime}–${g.endTime})`;
+
+  posWrap.style.display = 'block';
+  posSel.innerHTML = g.openShifts.map(s => {
+    const rem = Math.max(0, s.maxSlots - s.approvedCount - s.pendingCount);
+    return `<option value="${s.shiftId}">${esc(s.positionName)} — ${fmtVnd(s.hourlyRate)}/h (còn ${rem}/${s.maxSlots} slot)</option>`;
+  }).join('');
+
+  // Tự ưu tiên chọn đúng vị trí của nhân viên nếu khung ca có vị trí đó
+  const exactMatch = g.openShifts.find(s => state.user?.positionId && s.positionId === state.user.positionId);
+  if (exactMatch) posSel.value = String(exactMatch.shiftId);
+  document.getElementById('mRegNote').value = '';
+  onRegShiftSelectChange();
+  openModal('registerModal');
+}
+
+// Cập nhật shiftId và hiện cảnh báo nếu nhân viên chọn vị trí khác chức vụ của mình
+function onRegShiftSelectChange() {
+  const sel = document.getElementById('mRegShiftSelect');
+  const warn = document.getElementById('mRegPosWarn');
+  const shiftId = parseInt(sel?.value || '0', 10);
+  document.getElementById('mRegShiftId').value = shiftId;
+  const shift = (state.data?.shifts || []).find(s => s.shiftId === shiftId);
+  if (state.user && shift && state.user.positionId && shift.positionId && state.user.positionId !== shift.positionId) {
+    warn.textContent = `⚠ Cảnh báo khác chức vụ: Vị trí của bạn là "${state.user.positionName || '-'}", nhưng vị trí bạn chọn là "${shift.positionName}". Bạn vẫn có thể bấm "Tiếp tục đăng ký" hoặc "Hủy".`;
+    warn.classList.remove('hidden');
+  } else {
+    warn.classList.add('hidden');
+  }
+}
+
 function registerShift(shiftId) {
   const openReg = () => {
+    document.getElementById('regModalTitle').textContent = 'Đăng ký ca trực';
+    document.getElementById('mRegSlotInfo').style.display = 'none';
+    document.getElementById('mRegPosWrap').style.display = 'none';
     document.getElementById('mRegShiftId').value = shiftId;
     document.getElementById('mRegNote').value = '';
     openModal('registerModal');
@@ -2108,6 +2223,57 @@ function renderTextOrSuggestModal(text) {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${tags.join('')}</div>
         </div>`;
     }).join('')}`;
+}
+
+// Mở hộp thoại chi tiết khung ca đã gộp: hiện từng vị trí, danh sách người tham gia & nút Sửa / Đóng ca cho Quản lý
+function openGroupDetail(encodedKey) {
+  const g = _shiftGroupsCache[decodeURIComponent(encodedKey)];
+  if (!g) return;
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === g.branchId);
+  document.getElementById('shiftDetailTitle').textContent = `${g.title} — ${g.shiftDate} (${g.startTime}–${g.endTime})`;
+
+  const sectionsHtml = g.shifts.map(s => {
+    const regs = (state.data?.registrations || []).filter(r => r.shiftId === s.shiftId && (r.status === 'APPROVED' || r.status === 'PENDING'));
+    const nextSt = s.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+    const mgrBtns = canManage ? `
+      <div class="toolbar" style="gap:6px">
+        <button class="btn btn-outline btn-sm" onclick="closeModal('shiftDetailModal');openShiftModalById(${s.shiftId})">Sửa</button>
+        <button class="btn btn-outline btn-sm" onclick="send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'});closeModal('shiftDetailModal')">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
+      </div>` : '';
+    const regHtml = regs.length ? regs.map(r => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:9px;margin-top:6px;background:#fff">
+        <div>
+          <strong>${esc(r.fullName)}</strong>
+          ${r.note ? `<br><small style="color:var(--muted)">Ghi chú: ${esc(r.note)}</small>` : ''}
+        </div>
+        <div class="toolbar" style="gap:6px">
+          <span class="badge b-${r.status.toLowerCase()}">${statusVi(r.status)}</span>
+          ${canManage && r.status === 'PENDING' ? `
+            <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true});closeModal('shiftDetailModal')">Duyệt</button>
+            <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false});closeModal('shiftDetailModal')">Từ chối</button>` : ''}
+        </div>
+      </div>`).join('') : `<div style="color:var(--muted);font-size:12.5px;margin-top:6px">Chưa có nhân sự tham gia vị trí này.</div>`;
+
+    return `
+      <div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#FFFDFB">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <strong>#${s.shiftId} • ${esc(s.positionName)}</strong> <small style="color:var(--muted)">(${fmtVnd(s.hourlyRate)}/h)</small>
+            <span class="badge b-${s.status.toLowerCase()}" style="margin-left:6px">${statusVi(s.status)} • ${s.approvedCount}/${s.maxSlots}</span>
+          </div>
+          ${mgrBtns}
+        </div>
+        ${regHtml}
+      </div>`;
+  }).join('');
+
+  document.getElementById('shiftDetailBody').innerHTML = `
+    <div style="padding:9px 12px;border-radius:10px;background:var(--cream);margin-bottom:12px;font-size:13px">
+      <strong>${esc(g.branchName)}</strong> • Tổng nhân sự: <strong>${g.totalApproved}/${g.totalSlots}</strong> (+${g.totalPending} chờ)
+    </div>
+    ${sectionsHtml}`;
+  openModal('shiftDetailModal');
 }
 
 // Mở hộp thoại xem danh sách nhân sự đã duyệt / đang chờ trong 1 ca trực
