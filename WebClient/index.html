@@ -164,10 +164,17 @@
     .login-body { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 14px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .grid-3 { display: grid; grid-template-columns: 1.8fr 0.9fr 1.1fr; gap: 10px; }
+    .field { min-width: 0; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .field input, .field select, .field textarea {
-      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--border);
       border-radius: 10px; background: #FFFDFB; color: var(--text);
+    }
+    .field select, .toolbar select {
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+      padding-right: 26px;
     }
     .field input:focus, .field select:focus { border-color: var(--primary); background: #FFF; }
     .btn {
@@ -974,7 +981,7 @@
       <div class="field"><label>Số điện thoại</label><input id="mPhone" type="text"></div>
       <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@baroncoffe.vn"></div>
     </div>
-    <div class="grid-3">
+    <div class="grid-2">
       <div class="field"><label>Vai trò</label>
         <select id="mRole">
           <option value="NHAN_VIEN">Nhân viên</option>
@@ -982,9 +989,9 @@
           <option value="LANH_DAO">Lãnh đạo chuỗi</option>
         </select>
       </div>
-      <div class="field"><label>Chi nhánh</label><select id="mUserBranch"></select></div>
       <div class="field"><label>Vị trí</label><select id="mUserPos"></select></div>
     </div>
+    <div class="field"><label>Chi nhánh</label><select id="mUserBranch"></select></div>
   </div>
   <div class="modal-foot">
     <button class="btn btn-outline" onclick="closeModal('userModal')">Hủy</button>
