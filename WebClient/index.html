@@ -696,10 +696,14 @@
     <button class="nav-tab" data-tab="regs" onclick="switchTab('regs')">Đơn đăng ký <span id="badgePending" class="tab-badge hidden">0</span></button>
     <button class="nav-tab mgr-only" data-tab="users" onclick="switchTab('users')">Quản lý nhân sự</button>
     <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">Thống kê &amp; Nhật ký</button>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 0">
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:6px 0;flex-wrap:wrap">
       <label for="globalBranch" style="font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap">Chi nhánh:</label>
       <select id="globalBranch" onchange="onGlobalBranchChange()" style="padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:#FFFDFB;font-size:12.5px;font-weight:600;color:var(--espresso)">
         <option value="">Tất cả chi nhánh</option>
+      </select>
+      <label for="globalPosition" style="font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap">Vị trí:</label>
+      <select id="globalPosition" onchange="renderAll()" style="padding:6px 10px;border:1px solid var(--border);border-radius:9px;background:#FFFDFB;font-size:12.5px;font-weight:600;color:var(--espresso)">
+        <option value="">Tất cả vị trí</option>
       </select>
       <button class="btn btn-primary btn-sm leader-only hidden" onclick="openModal('branchModal')" title="Mở thêm chi nhánh mới">+ Chi nhánh</button>
     </div>
@@ -1481,6 +1485,12 @@ function populateDropdowns() {
     gb.disabled = false;
     if (prevGb) gb.value = prevGb;
   }
+  const gp = document.getElementById('globalPosition');
+  if (gp) {
+    const prevGp = gp.value;
+    gp.innerHTML = '<option value="">Tất cả vị trí</option>' + pOpts;
+    if (prevGp) gp.value = prevGp;
+  }
   document.getElementById('fltBranch').innerHTML = '<option value="">Tất cả chi nhánh</option>' + bOpts;
   if (gb.value) document.getElementById('fltBranch').value = gb.value;
   document.getElementById('mBranch').innerHTML = bOpts;
@@ -1505,6 +1515,16 @@ function matchSelectedBranch(branchId, branchName) {
   const bObj = (state.data?.branches || []).find(b => String(b.id) === sel);
   if (!bObj) return true;
   return rebrandText(branchName || '') === rebrandText(bObj.name || '');
+}
+
+// Kiểm tra 1 bản ghi có khớp với vị trí (chức vụ) đang chọn ở thanh lọc toàn cục hay không
+function matchSelectedPosition(positionId, positionName) {
+  const sel = document.getElementById('globalPosition')?.value || '';
+  if (!sel) return true;
+  if (positionId !== undefined && positionId !== null && String(positionId) === sel) return true;
+  const pObj = (state.data?.positions || []).find(p => String(p.id) === sel);
+  if (!pObj) return true;
+  return (positionName || '').trim().toLowerCase() === (pObj.name || '').trim().toLowerCase();
 }
 
 // Vẽ lại KPI, số huy hiệu và nội dung của tab đang mở
@@ -1541,23 +1561,24 @@ function updateBadges() {
 function renderKpis() {
   const d = state.data;
   const selBr = document.getElementById('globalBranch')?.value || '';
+  const selPos = document.getElementById('globalPosition')?.value || '';
   let totalShifts = d.totalShifts, openShifts = d.openShifts, fillRate = d.fillRatePercent;
   let totalRegs = d.totalRegistrations, pendRegs = d.pendingRegistrations;
   let openSwaps = d.openSwaps, activeChecks = d.activeCheckIns, attCount = (d.attendances || []).length;
 
-  if (selBr) {
-    const scShifts = (d.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName));
+  if (selBr || selPos) {
+    const scShifts = (d.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName) && matchSelectedPosition(s.positionId, s.positionName));
     totalShifts = scShifts.length;
     openShifts = scShifts.filter(s => s.status === 'OPEN').length;
     const slots = scShifts.reduce((a, s) => a + (s.maxSlots || 0), 0);
     const filled = scShifts.reduce((a, s) => a + (s.approvedCount || 0), 0);
     fillRate = slots === 0 ? 0 : Math.round((filled * 1000) / slots) / 10;
-    const scRegs = (d.registrations || []).filter(r => matchSelectedBranch(null, r.branchName));
+    const scRegs = (d.registrations || []).filter(r => matchSelectedBranch(null, r.branchName) && matchSelectedPosition(null, r.positionName));
     totalRegs = scRegs.length;
     pendRegs = scRegs.filter(r => r.status === 'PENDING').length;
-    const scSwaps = (d.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName));
+    const scSwaps = (d.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName) && matchSelectedPosition(null, sw.positionName));
     openSwaps = scSwaps.filter(sw => sw.status === 'OPEN' || sw.status === 'ACCEPTED').length;
-    const scAtts = (d.attendances || []).filter(a => matchSelectedBranch(null, a.branchName));
+    const scAtts = (d.attendances || []).filter(a => matchSelectedBranch(null, a.branchName) && matchSelectedPosition(null, a.positionName));
     attCount = scAtts.length;
     activeChecks = scAtts.filter(a => a.status === 'CHECKED_IN').length;
   }
@@ -1607,6 +1628,7 @@ function renderShifts() {
 
   const list = (d.shifts || []).filter(s => {
     if (br && String(s.branchId) !== br) return false;
+    if (!matchSelectedPosition(s.positionId, s.positionName)) return false;
     if (st && s.status !== st) return false;
     if (q && !(s.shiftName.toLowerCase().includes(q) || s.positionName.toLowerCase().includes(q) || s.branchName.toLowerCase().includes(q))) return false;
     return true;
@@ -1649,7 +1671,7 @@ function renderCalendar() {
     });
   }
   const byDate = {};
-  (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
+  (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName) && matchSelectedPosition(s.positionId, s.positionName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
   const dates = Object.keys(byDate).sort();
   document.getElementById('weekGrid').innerHTML = dates.map((dt, idx) => `
     <div class="day-col stagger-item" style="--i:${idx}">
@@ -1755,6 +1777,7 @@ function getFilteredAttendances() {
   const st = document.getElementById('fltAttStatus')?.value || '';
   return (state.data?.attendances || []).filter(a => {
     if (!matchSelectedBranch(null, a.branchName)) return false;
+    if (!matchSelectedPosition(null, a.positionName)) return false;
     if (st && a.status !== st) return false;
     if (q && !(a.fullName.toLowerCase().includes(q) || a.shiftName.toLowerCase().includes(q) || (a.branchName || '').toLowerCase().includes(q))) return false;
     return true;
@@ -1764,7 +1787,7 @@ function getFilteredAttendances() {
 // Hiển thị danh sách yêu cầu đổi/nhượng ca 3 bước
 function renderSwaps() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
-  const swapList = (state.data.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName));
+  const swapList = (state.data.swaps || []).filter(sw => matchSelectedBranch(null, sw.branchName) && matchSelectedPosition(null, sw.positionName));
   document.getElementById('tbSwaps').innerHTML = swapList.map((sw, idx) => {
     let acts = '';
     if (isStaff && sw.status === 'OPEN' && sw.requesterUserId !== state.user.userId && (!sw.targetUserId || sw.targetUserId === state.user.userId)) {
@@ -1795,7 +1818,7 @@ function renderSwaps() {
 // Hiển thị danh sách đơn đăng ký ca và nút Duyệt/Từ chối/Hủy
 function renderRegs() {
   const isStaff = state.user.roleCode === 'NHAN_VIEN';
-  const regList = (state.data.registrations || []).filter(r => matchSelectedBranch(null, r.branchName));
+  const regList = (state.data.registrations || []).filter(r => matchSelectedBranch(null, r.branchName) && matchSelectedPosition(null, r.positionName));
   document.getElementById('tbRegs').innerHTML = regList.map((r, idx) => {
     let acts = '';
     if (!isStaff && r.status === 'PENDING') {
@@ -1823,7 +1846,10 @@ function renderRegs() {
 
 // Hiển thị danh sách tài khoản nhân sự và nút Sửa/Khóa
 function renderUsers() {
-  const userList = (state.data.users || []).filter(u => !document.getElementById('globalBranch')?.value || matchSelectedBranch(u.branchId, u.branchName));
+  const userList = (state.data.users || []).filter(u =>
+    (!document.getElementById('globalBranch')?.value || matchSelectedBranch(u.branchId, u.branchName)) &&
+    (!document.getElementById('globalPosition')?.value || matchSelectedPosition(u.positionId, u.positionName))
+  );
   document.getElementById('tbUsers').innerHTML = userList.map((u, idx) => `
     <tr class="stagger-item" style="--i:${idx}">
       <td>#${u.userId}</td>
@@ -1843,7 +1869,7 @@ function renderUsers() {
 // Vẽ biểu đồ thanh giờ làm và bảng Nhật ký hoạt động có phân trang
 function renderStatsAndHistory() {
   const d = state.data;
-  const wlList = (d.workloads || []).filter(w => matchSelectedBranch(w.branchId, w.branchName));
+  const wlList = (d.workloads || []).filter(w => matchSelectedBranch(w.branchId, w.branchName) && matchSelectedPosition(w.positionId, w.positionName));
   const maxH = Math.max(1, ...wlList.map(w => w.totalHours || 0));
   document.getElementById('workloadBars').innerHTML = wlList.map((w, idx) => `
     <div class="bar-row stagger-item" style="--i:${idx}">
@@ -1885,10 +1911,22 @@ function runConfirmedAction() {
 }
 
 function registerShift(shiftId) {
-  document.getElementById('mRegShiftId').value = shiftId;
-  document.getElementById('mRegNote').value = '';
-  openModal('registerModal');
-  setTimeout(() => document.getElementById('mRegNote')?.focus(), 80);
+  const openReg = () => {
+    document.getElementById('mRegShiftId').value = shiftId;
+    document.getElementById('mRegNote').value = '';
+    openModal('registerModal');
+    setTimeout(() => document.getElementById('mRegNote')?.focus(), 80);
+  };
+  const shift = (state.data?.shifts || []).find(s => s.shiftId === shiftId);
+  if (state.user && shift && state.user.positionId && shift.positionId && state.user.positionId !== shift.positionId) {
+    const myPos = state.user.positionName || 'chưa phân vị trí';
+    openConfirmModal(
+      `Cảnh báo khác chức vụ: Vị trí của bạn là "${myPos}", nhưng ca [${shift.shiftName}] yêu cầu "${shift.positionName}". Bạn vẫn muốn tiếp tục đăng ký không?`,
+      openReg
+    );
+    return;
+  }
+  openReg();
 }
 function submitRegisterShift() {
   const shiftId = parseInt(document.getElementById('mRegShiftId').value || '0', 10);
