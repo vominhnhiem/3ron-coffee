@@ -677,7 +677,7 @@
         <strong id="lblUserName">-</strong>
         <span id="lblUserRole" class="role-tag">-</span>
       </div>
-      <button id="btnDemoTime" class="btn btn-outline btn-sm mgr-only" style="background:rgba(255,255,255,0.1);color:#FFF;border-color:rgba(255,255,255,0.22)" title="Bật/tắt Chế độ Giả lập thời gian để demo" onclick="openDemoTimeModal()">⏱ Demo giờ</button>
+      <button id="btnDemoTime" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#FFF;border-color:rgba(255,255,255,0.22)" title="Bật/tắt Chế độ Giả lập thời gian để demo" onclick="openDemoTimeModal()">⏱ Demo giờ</button>
       <button class="icon-btn" title="Thông báo" aria-label="Thông báo" onclick="openNotifModal()">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span id="notifBadge" class="badge-count">0</span>
@@ -713,8 +713,8 @@
 
   <div id="demoClockBanner" class="hidden" style="background:#FEF3C7;border-bottom:1px solid #F59E0B;color:#92400E;padding:8px 20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;font-weight:700">
     <span id="demoClockBannerText">⏱ Đang bật Chế độ Demo Giả lập thời gian</span>
-    <button class="btn btn-outline btn-sm mgr-only" style="border-color:#D97706;color:#92400E;background:#FFFBEB;padding:3px 10px" onclick="openDemoTimeModal()">Đổi giờ</button>
-    <button class="btn btn-danger btn-sm mgr-only" style="padding:3px 10px" onclick="setDemoTime(false)">Tắt (Về giờ thật)</button>
+    <button class="btn btn-outline btn-sm" style="border-color:#D97706;color:#92400E;background:#FFFBEB;padding:3px 10px" onclick="openDemoTimeModal()">Đổi giờ</button>
+    <button class="btn btn-danger btn-sm" style="padding:3px 10px" onclick="setDemoTime(false)">Tắt (Về giờ thật)</button>
   </div>
 
   <div class="app-body">
@@ -1110,14 +1110,6 @@
     <div class="field">
       <label>Chọn ngày &amp; giờ giả lập (UTC+7)</label>
       <input id="mDemoDateTime" type="datetime-local">
-    </div>
-    <div class="field">
-      <label>Điều chỉnh nhanh</label>
-      <div class="toolbar" style="gap:6px;flex-wrap:wrap">
-        <button type="button" class="btn btn-outline btn-sm" onclick="shiftDemoInputMinutes(15)">+15 phút (đi trễ)</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="shiftDemoInputMinutes(120)">+2 giờ (về sớm)</button>
-        <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoInputRealNow()">Giờ hiện tại VN</button>
-      </div>
     </div>
     <div style="font-size:12px;color:var(--muted);line-height:1.5">
       • Khi <strong>TẮT</strong>: Mọi chức năng chạy 100% theo thời gian thật (chặn tạo ca quá khứ, chặn Check-in sai ngày/giờ).<br>
@@ -1777,22 +1769,6 @@ function openDemoTimeModal() {
 // Lấy chuỗi giờ Việt Nam (UTC+7) hiện tại dạng "yyyy-MM-ddTHH:mm"
 function getRealVnIsoMinute() {
   return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 16);
-}
-
-// Điền giờ hiện tại VN vào ô chọn thời gian giả lập
-function fillDemoInputRealNow() {
-  const inp = document.getElementById('mDemoDateTime');
-  if (inp) inp.value = getRealVnIsoMinute();
-}
-
-// Cộng thêm số phút vào mốc thời gian đang chọn trong hộp thoại giả lập
-function shiftDemoInputMinutes(mins) {
-  const inp = document.getElementById('mDemoDateTime');
-  if (!inp) return;
-  const base = inp.value || getRealVnIsoMinute();
-  const ms = Date.parse(base + ':00Z');
-  if (isNaN(ms)) return;
-  inp.value = new Date(ms + mins * 60 * 1000).toISOString().slice(0, 16);
 }
 
 // Gửi lệnh bật/tắt Chế độ Giả lập thời gian lên Server (đồng bộ realtime mọi thiết bị)

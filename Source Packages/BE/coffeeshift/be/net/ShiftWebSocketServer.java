@@ -584,9 +584,6 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     break;
                 }
                 case "SET_DEMO_TIME": {
-                    if ("NHAN_VIEN".equals(actor.roleCode)) {
-                        throw new IllegalArgumentException("Chỉ Quản lý hoặc Lãnh đạo mới được bật/tắt Chế độ Giả lập thời gian.");
-                    }
                     String msg;
                     synchronized (adminLock) {
                         if (req.demoTimeEnabled) {
