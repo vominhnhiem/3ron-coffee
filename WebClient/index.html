@@ -2238,6 +2238,69 @@ function toggleMascot(show) {
     }
   });
 
+  // === QUAY THEO CHUỘT MƯỢT MÀ + VẪN GIỮ CẦM XOAY 360° ===
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let isDragging = false;
+  let dragCooldownUntil = 0;
+  let curYaw = 0;
+  let curPitch = 78;
+  let tgtYaw = 0;
+  let tgtPitch = 78;
+  let mouseMovedRecently = false;
+
+  viewer.addEventListener('pointerdown', () => {
+    isDragging = true;
+  });
+
+  const endDrag = () => {
+    if (!isDragging) return;
+    isDragging = false;
+    // Đọc góc mà người dùng vừa kéo để không bị giật về góc cũ
+    try {
+      const orbit = viewer.getCameraOrbit();
+      curYaw = (orbit.theta * 180) / Math.PI;
+      curPitch = (orbit.phi * 180) / Math.PI;
+      tgtYaw = curYaw;
+      tgtPitch = curPitch;
+    } catch (_) {}
+    dragCooldownUntil = performance.now() + 1800;
+  };
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('pointermove', e => {
+    if (reduced || isDragging) return;
+    if (performance.now() < dragCooldownUntil) return;
+    if (document.getElementById('appShell')?.style.display === 'none') return;
+    if (document.getElementById('mascotRail')?.style.display === 'none') return;
+
+    const rect = viewer.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth * 0.55)));
+    const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight * 0.55)));
+
+    // Đảo dấu theta để Baron hướng mặt về phía con trỏ chuột
+    tgtYaw = -nx * 36;
+    tgtPitch = 78 - ny * 14;
+    mouseMovedRecently = true;
+  });
+
+  function trackLoop() {
+    if (loaded && !isDragging && mouseMovedRecently && !reduced && performance.now() >= dragCooldownUntil) {
+      const appOpen = document.getElementById('appShell')?.style.display !== 'none';
+      const railShown = document.getElementById('mascotRail')?.style.display !== 'none';
+      if (appOpen && railShown) {
+        curYaw += (tgtYaw - curYaw) * 0.085;
+        curPitch += (tgtPitch - curPitch) * 0.085;
+        viewer.cameraOrbit = `${curYaw.toFixed(2)}deg ${curPitch.toFixed(2)}deg 105%`;
+      }
+    }
+    requestAnimationFrame(trackLoop);
+  }
+  requestAnimationFrame(trackLoop);
+
   window.Baron3D = { playEntrance, playWalkThenDance, playDance: () => playLoop(ANIM_DANCE) };
 })();
 </script>
