@@ -182,7 +182,7 @@ public class DbConfig {
     public String buildJdbcUrl() {
         String base = "jdbc:sqlserver://" + host + ":" + port
                 + ";databaseName=" + database
-                + ";encrypt=true;trustServerCertificate=true;loginTimeout=10;socketTimeout=15000;";
+                + ";encrypt=true;trustServerCertificate=true;sendTimeAsDatetime=false;loginTimeout=10;socketTimeout=15000;";
         return integratedSecurity ? base + "integratedSecurity=true;" : base;
     }
 

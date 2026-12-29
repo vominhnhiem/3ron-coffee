@@ -2497,43 +2497,6 @@ function openGroupDetail(encodedKey) {
   openModal('shiftDetailModal');
 }
 
-// Mở hộp thoại xem danh sách nhân sự đã duyệt / đang chờ trong 1 ca trực
-function openShiftDetail(shiftId) {
-  const s = (state.data?.shifts || []).find(x => x.shiftId === shiftId);
-  if (!s) return;
-  const isStaff = state.user.roleCode === 'NHAN_VIEN';
-  const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId);
-  const regs = (state.data?.registrations || []).filter(r => r.shiftId === shiftId && (r.status === 'APPROVED' || r.status === 'PENDING'));
-  const approved = regs.filter(r => r.status === 'APPROVED');
-  const pending = regs.filter(r => r.status === 'PENDING');
-
-  document.getElementById('shiftDetailTitle').textContent = `Ca #${s.shiftId} — ${s.shiftName}`;
-  const renderList = (items, emptyText) => items.length ? items.map(r => `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:#fff">
-      <div>
-        <strong>${esc(r.fullName)}</strong>
-        ${r.note ? `<br><small style="color:var(--muted)">Ghi chú: ${esc(r.note)}</small>` : ''}
-      </div>
-      <div class="toolbar" style="gap:6px">
-        <span class="badge b-${r.status.toLowerCase()}">${statusVi(r.status)}</span>
-        ${canManage && r.status === 'PENDING' ? `
-          <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true});closeModal('shiftDetailModal')">Duyệt</button>
-          <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false});closeModal('shiftDetailModal')">Từ chối</button>` : ''}
-      </div>
-    </div>`).join('') : `<div style="color:var(--muted);font-size:13px;padding:6px 0">${emptyText}</div>`;
-
-  document.getElementById('shiftDetailBody').innerHTML = `
-    <div style="padding:10px 12px;border-radius:10px;background:var(--cream);margin-bottom:12px;font-size:13px">
-      <strong>${esc(s.branchName)}</strong> • ${esc(s.positionName)} (${fmtVnd(s.hourlyRate)}/h)<br>
-      Ngày: <strong>${s.shiftDate}</strong> (${s.startTime}–${s.endTime}) • Đã duyệt: <strong>${s.approvedCount}/${s.maxSlots}</strong> (+${s.pendingCount} chờ)
-    </div>
-    <div style="font-weight:700;font-size:13px;margin-bottom:6px">Đã duyệt tham gia (${approved.length})</div>
-    ${renderList(approved, isStaff ? 'Chưa có lượt đăng ký đã duyệt của bạn trong ca này.' : 'Chưa có nhân viên nào được duyệt vào ca này.')}
-    <div style="font-weight:700;font-size:13px;margin:12px 0 6px">Đang chờ duyệt (${pending.length})</div>
-    ${renderList(pending, 'Không có đơn chờ duyệt.')}`;
-  openModal('shiftDetailModal');
-}
-
 // Áp dụng nhanh 1 trong 3 khung ca mặc định (Ca 1: 06-12, Ca 2: 12-17, Ca 3: 17-22)
 function applyShiftPreset(num, start, end) {
   document.getElementById('mStart').value = start;

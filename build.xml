@@ -2,4 +2,10 @@
 <project name="CoffeeShiftRealtime" default="default" basedir=".">
     <description>Builds, tests, and runs the project CoffeeShiftRealtime.</description>
     <import file="nbproject/build-impl.xml"/>
+    <!-- Tự động sao chép tài nguyên JavaFX (.fxml, .css, .png) khi bấm Run File (Shift+F6) trên thư mục mới -->
+    <target name="-post-compile-single">
+        <copy todir="${build.classes.dir}" includeEmptyDirs="false">
+            <fileset dir="${src.be.dir}" excludes="**/*.java,**/*.form"/>
+        </copy>
+    </target>
 </project>

@@ -2178,7 +2178,7 @@ public class SqlServerShiftStore implements ShiftStore {
             for (Object[] r : rows) {
                 LocalDate nextDate = ((LocalDate) r[2]).plusDays(7);
                 try (PreparedStatement chk = conn.prepareStatement(
-                        "SELECT 1 FROM dbo.Shifts WHERE BranchId=? AND PositionId=? AND ShiftDate=? AND StartTime=?")) {
+                        "SELECT 1 FROM dbo.Shifts WHERE BranchId=? AND PositionId=? AND ShiftDate=? AND StartTime=CAST(? AS TIME(0))")) {
                     chk.setInt(1, (Integer) r[0]);
                     chk.setInt(2, (Integer) r[1]);
                     chk.setDate(3, Date.valueOf(nextDate));
