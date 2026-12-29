@@ -16,6 +16,7 @@ import javafx.scene.PerspectiveCamera;
 import javafx.scene.PointLight;
 import javafx.scene.SceneAntialiasing;
 import javafx.scene.SubScene;
+import javafx.scene.image.Image;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
@@ -156,27 +157,33 @@ public class CoffeeCup3D extends StackPane {
         handle.setMaterial(ceramicMat);
         handle.setCullFace(CullFace.NONE);
 
-        // 6. Mặt cà phê espresso + crema + họa tiết latte ở giữa
+        // 6. Mặt cà phê Latte Art chân dung bọt sữa trắng + crema nâu xoay 3D theo tách
         Cylinder coffeeLiquid = new Cylinder(36.2, 2.0, 40);
         coffeeLiquid.setMaterial(coffeeMat);
         coffeeLiquid.setTranslateY(-14.5);
 
-        Cylinder cremaRing = new Cylinder(33.5, 2.2, 40);
-        cremaRing.setMaterial(cremaMat);
-        cremaRing.setTranslateY(-14.8);
-
-        Cylinder latteHeartCenter = new Cylinder(15.0, 2.4, 32);
-        latteHeartCenter.setMaterial(foamMat);
-        latteHeartCenter.setTranslateY(-15.0);
-
-        Cylinder latteInnerDot = new Cylinder(6.5, 2.5, 24);
-        latteInnerDot.setMaterial(cremaMat);
-        latteInnerDot.setTranslateY(-15.1);
+        MeshView latteSurface = new MeshView(buildDiscMesh(35.8, 48));
+        PhongMaterial latteArtMat = new PhongMaterial();
+        try {
+            var stream = CoffeeCup3D.class.getResourceAsStream("latte_face.png");
+            if (stream != null) {
+                latteArtMat.setDiffuseMap(new Image(stream));
+                latteArtMat.setSpecularColor(Color.rgb(90, 65, 45));
+                latteArtMat.setSpecularPower(22);
+            } else {
+                latteArtMat = foamMat;
+            }
+        } catch (Exception ex) {
+            latteArtMat = foamMat;
+        }
+        latteSurface.setMaterial(latteArtMat);
+        latteSurface.setCullFace(CullFace.NONE);
+        latteSurface.setTranslateY(-15.7);
 
         // 7. Cụm quay đồng bộ
         spinGroup.getChildren().addAll(
                 cupBody, rimBand, saucer, saucerRim, handle,
-                coffeeLiquid, cremaRing, latteHeartCenter, latteInnerDot
+                coffeeLiquid, latteSurface
         );
 
         // 8. 3 làn hơi cà phê bay nhẹ lên phía trên (không xoay theo quai)
@@ -352,6 +359,26 @@ public class CoffeeCup3D extends StackPane {
                 mesh.getFaces().addAll(p00, p00, p01, p01, p11, p11);
                 mesh.getFaces().addAll(p00, p00, p11, p11, p10, p10);
             }
+        }
+        return mesh;
+    }
+
+    // Tạo mặt đĩa tròn phẳng có tọa độ UV chuẩn để dán ảnh Latte Art chân dung bọt sữa lên mặt cà phê
+    private static TriangleMesh buildDiscMesh(double radius, int slices) {
+        TriangleMesh mesh = new TriangleMesh();
+        mesh.getPoints().addAll(0f, 0f, 0f);
+        mesh.getTexCoords().addAll(0.5f, 0.5f);
+        for (int i = 0; i <= slices; i++) {
+            double a = 2.0 * Math.PI * i / slices;
+            float x = (float) (radius * Math.cos(a));
+            float z = (float) (radius * Math.sin(a));
+            mesh.getPoints().addAll(x, 0f, z);
+            float u = (float) (0.5 + (x / (2.0 * radius)));
+            float v = (float) (0.5 + (z / (2.0 * radius)));
+            mesh.getTexCoords().addAll(u, v);
+        }
+        for (int i = 1; i <= slices; i++) {
+            mesh.getFaces().addAll(0, 0, i + 1, i + 1, i, i);
         }
         return mesh;
     }
