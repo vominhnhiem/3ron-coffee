@@ -2423,7 +2423,7 @@ function toggleMascot(show) {
     bolt.style.top = `${sy}px`;
     document.body.appendChild(bolt);
 
-    const dur = 400;
+    const dur = 380;
     const startT = performance.now();
     const ctrlX = (sx + ex) * 0.5;
     const ctrlY = Math.min(sy, ey) - 38; // Đường bay hơi cong lên cho đẹp
@@ -2494,8 +2494,8 @@ function toggleMascot(show) {
       viewer.currentTime = 0;
       viewer.play({ repetitions: 1 });
     }
-    // Trễ 180ms cho đúng nhịp há miệng bắn đạn -> khi đạn tới nút mới chạy chức năng
-    setTimeout(() => shootPurpleOrb(targetEl, onImpact), 180);
+    // Trễ 120ms cho đúng nhịp há miệng + 380ms bay = tổng 500ms tới lúc đạn chạm nút
+    setTimeout(() => shootPurpleOrb(targetEl, onImpact), 120);
 
     const onAtkDone = () => {
       viewer.removeEventListener('finished', onAtkDone);
