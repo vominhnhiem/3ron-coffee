@@ -11,11 +11,13 @@ import java.util.Base64;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
-// Bộ gửi Email SMTP bất đồng bộ tùy chọn (chỉ gửi thật khi người dùng cấu hình smtp.host/user/pass trong db.properties)
+// Bộ gửi Email SMTP bất đồng bộ tùy chọn (chống SMTP Header Injection & dot-stuffing chuẩn RFC 5321)
 public class EmailNotifier {
+    private static final Pattern SAFE_EMAIL = Pattern.compile("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}$");
     private final DbConfig config;
     private final Consumer<String> logger;
     private final ExecutorService mailPool = Executors.newSingleThreadExecutor(r -> {
@@ -37,23 +39,59 @@ public class EmailNotifier {
                 && config.smtpPassword != null && !config.smtpPassword.isBlank();
     }
 
+    // Kiểm tra định dạng email hợp lệ và không chứa ký tự điều khiển CRLF
+    public static boolean isValidEmail(String email) {
+        if (email == null) return false;
+        String trimmed = email.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 120) return false;
+        if (trimmed.indexOf('\r') >= 0 || trimmed.indexOf('\n') >= 0) return false;
+        return SAFE_EMAIL.matcher(trimmed).matches();
+    }
+
+    // Loại bỏ CR/LF chống chèn header SMTP giả
+    private static String stripCrlf(String s) {
+        return s == null ? "" : s.replace('\r', ' ').replace('\n', ' ').trim();
+    }
+
+    // Chuẩn hóa thân thư theo RFC 5321 (xuống dòng CRLF và nhân đôi dấu '.' đầu dòng)
+    private static String sanitizeSmtpBody(String body) {
+        if (body == null) return "";
+        String normalized = body.replace("\r\n", "\n").replace("\r", "\n");
+        StringBuilder sb = new StringBuilder(normalized.length() + 16);
+        String[] lines = normalized.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            if (line.startsWith(".")) {
+                sb.append('.');
+            }
+            sb.append(line);
+            if (i < lines.length - 1) {
+                sb.append("\r\n");
+            }
+        }
+        return sb.toString();
+    }
+
     // Đẩy yêu cầu gửi email vào luồng nền để không làm chậm luồng WebSocket
     public void sendAsync(String toEmail, String subject, String body) {
-        if (toEmail == null || toEmail.isBlank() || !toEmail.contains("@")) {
+        if (!isValidEmail(toEmail)) {
             return;
         }
         if (!isConfigured()) {
             return; // Chưa cấu hình SMTP -> hệ thống vẫn lưu bảng Notifications & Web Notification bình thường
         }
+        String safeTo = stripCrlf(toEmail);
+        String safeSubject = stripCrlf(subject);
+        String safeBody = sanitizeSmtpBody(body);
         mailPool.submit(() -> {
             try {
-                sendViaSmtp(toEmail.trim(), subject, body);
+                sendViaSmtp(safeTo, safeSubject, safeBody);
                 if (logger != null) {
-                    logger.accept("[SMTP] Đã gửi email thông báo tới " + toEmail + " (" + subject + ")");
+                    logger.accept("[SMTP] Đã gửi email thông báo tới " + safeTo + " (" + safeSubject + ")");
                 }
             } catch (Exception ex) {
                 if (logger != null) {
-                    logger.accept("[SMTP] Gửi email thất bại tới " + toEmail + ": " + ex.getMessage());
+                    logger.accept("[SMTP] Gửi email thất bại tới " + safeTo + ": " + ex.getMessage());
                 }
             }
         });
@@ -79,7 +117,10 @@ public class EmailNotifier {
                 cmd(tout, tin, Base64.getEncoder().encodeToString(config.smtpUser.getBytes(StandardCharsets.UTF_8)), "334");
                 String cleanPass = config.smtpPassword.replaceAll("\\s+", "");
                 cmd(tout, tin, Base64.getEncoder().encodeToString(cleanPass.getBytes(StandardCharsets.UTF_8)), "235");
-                String from = (config.smtpFrom != null && !config.smtpFrom.isBlank()) ? config.smtpFrom : config.smtpUser;
+                String from = stripCrlf((config.smtpFrom != null && !config.smtpFrom.isBlank()) ? config.smtpFrom : config.smtpUser);
+                if (!isValidEmail(from)) {
+                    throw new IllegalArgumentException("Địa chỉ SMTP From không hợp lệ.");
+                }
                 cmd(tout, tin, "MAIL FROM:<" + from + ">", "250");
                 cmd(tout, tin, "RCPT TO:<" + to + ">", "250");
                 cmd(tout, tin, "DATA", "354");

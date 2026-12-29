@@ -377,26 +377,90 @@ public class RealtimeSystemSelfTest {
                 "AUTH_TOKEN phai khoi phuc phien lanhdao thanh cong bang JWT HS256");
         System.out.println("[PASS] Test 15: Xac thuc & khoi phuc phien bang JWT HS256 (AUTH_TOKEN)");
 
-        // 16. Chấm công Check-in & Check-out + tính giờ công / ước tính lương
+        // 16. Chấm công Check-in & Check-out: chặn sai ngày/giờ, cho phép đúng khung giờ + chặn NV tự hủy ca đã duyệt
         TestClient staffV2 = connectAndLogin(lanIp, testPort, "nv_binh", "123456");
+        // 16a. Chặn Check-in ca sai ngày (ca #2 ngày 2026-12-25)
+        staffV2.expectAction("ERROR");
+        WsMessage ciWrongDate = new WsMessage("CHECK_IN");
+        ciWrongDate.registrationId = 2;
+        ciWrongDate.shiftId = 2;
+        staffV2.client.sendMessage(ciWrongDate);
+        WsMessage ciWrongRes = staffV2.awaitResponse(3);
+        assertTrue(ciWrongRes != null && "ERROR".equals(ciWrongRes.status), "Phai chan Check-in sai ngay/gio");
+
+        // 16b. Chặn Nhân viên tự hủy ca đã APPROVED (#2)
+        staffV2.expectAction("ERROR");
+        WsMessage cancelApp = new WsMessage("CANCEL_REGISTRATION");
+        cancelApp.registrationId = 2;
+        cancelApp.shiftId = 2;
+        staffV2.client.sendMessage(cancelApp);
+        WsMessage cancelAppRes = staffV2.awaitResponse(3);
+        assertTrue(cancelAppRes != null && "ERROR".equals(cancelAppRes.status) && cancelAppRes.message.contains("đã được duyệt"),
+                "Nhan vien khong duoc tu huy ca da duyet");
+
+        // 16c. Tạo 1 ca trực đúng khung giờ hiện tại (UTC+7), đăng ký -> duyệt -> Check-in & Check-out thành công
+        java.time.LocalDateTime nowVn = DbConfig.nowVn();
+        String todayStr = nowVn.toLocalDate().toString();
+        String stNow = nowVn.toLocalTime().isBefore(java.time.LocalTime.of(0, 30)) ? "00:00"
+                : nowVn.toLocalTime().minusMinutes(10).toString().substring(0, 5);
+        String enNow = nowVn.toLocalTime().isAfter(java.time.LocalTime.of(22, 50)) ? "23:59"
+                : nowVn.toLocalTime().plusHours(1).toString().substring(0, 5);
+
+        TestClient mgrCheckIn = connectAndLogin(lanIp, testPort, "quanly1", "123456");
+        mgrCheckIn.expectAction("CREATE_SHIFT");
+        WsMessage csNow = new WsMessage("CREATE_SHIFT");
+        csNow.branchId = 1; csNow.positionId = 2; csNow.shiftDate = todayStr;
+        csNow.shiftName = "Ca Hien Tai Test CheckIn"; csNow.startTime = stNow; csNow.endTime = enNow; csNow.maxSlots = 2;
+        mgrCheckIn.client.sendMessage(csNow);
+        assertTrue("OK".equals(mgrCheckIn.awaitResponse(3).status), "Tao ca hien tai thanh cong");
+
+        mgrCheckIn.expectAction("SYNC_DATA");
+        mgrCheckIn.client.sendMessage(new WsMessage("GET_ALL_DATA"));
+        WsMessage syncNow = mgrCheckIn.awaitResponse(3);
+        int liveShiftId = syncNow.dashboard.shifts.stream()
+                .filter(s -> "Ca Hien Tai Test CheckIn".equals(s.shiftName))
+                .mapToInt(s -> s.shiftId).findFirst().orElse(-1);
+        assertTrue(liveShiftId > 0, "Tim thay liveShiftId");
+
+        staffV2.expectAction("REGISTER_SHIFT");
+        WsMessage regLive = new WsMessage("REGISTER_SHIFT");
+        regLive.shiftId = liveShiftId; regLive.note = "Dang ky test check-in";
+        staffV2.client.sendMessage(regLive);
+        assertTrue("OK".equals(staffV2.awaitResponse(3).status), "Dang ky ca hien tai thanh cong");
+
+        mgrCheckIn.expectAction("SYNC_DATA");
+        mgrCheckIn.client.sendMessage(new WsMessage("GET_ALL_DATA"));
+        WsMessage regSync = mgrCheckIn.awaitResponse(3);
+        int liveRegId = regSync.dashboard.registrations.stream()
+                .filter(r -> r.shiftId == liveShiftId && r.userId == staffV2.user.userId)
+                .mapToInt(r -> r.registrationId).findFirst().orElse(-1);
+        assertTrue(liveRegId > 0, "Tim thay liveRegId");
+
+        mgrCheckIn.expectAction("REVIEW_REGISTRATION");
+        WsMessage appLive = new WsMessage("REVIEW_REGISTRATION");
+        appLive.registrationId = liveRegId; appLive.shiftId = liveShiftId; appLive.approve = true;
+        mgrCheckIn.client.sendMessage(appLive);
+        assertTrue("OK".equals(mgrCheckIn.awaitResponse(3).status), "Duyet ca hien tai thanh cong");
+        mgrCheckIn.client.close();
+
         staffV2.expectAction("CHECK_IN");
         WsMessage ci = new WsMessage("CHECK_IN");
-        ci.registrationId = 2;
-        ci.shiftId = 2;
+        ci.registrationId = liveRegId;
+        ci.shiftId = liveShiftId;
         ci.note = "Check-in test V2";
         staffV2.client.sendMessage(ci);
         WsMessage ciRes = staffV2.awaitResponse(3);
-        assertTrue(ciRes != null && "OK".equals(ciRes.status), "Check-in ca da duyet phai thanh cong");
+        assertTrue(ciRes != null && "OK".equals(ciRes.status), "Check-in dung ngay/gio phai thanh cong");
 
         staffV2.expectAction("CHECK_OUT");
         WsMessage co = new WsMessage("CHECK_OUT");
-        co.registrationId = 2;
-        co.shiftId = 2;
+        co.registrationId = liveRegId;
+        co.shiftId = liveShiftId;
         co.note = "Check-out test V2";
         staffV2.client.sendMessage(co);
         WsMessage coRes = staffV2.awaitResponse(3);
         assertTrue(coRes != null && "OK".equals(coRes.status), "Check-out phai thanh cong va tinh gio cong");
-        System.out.println("[PASS] Test 16: Cham cong Check-in / Check-out & tinh gio cong");
+        System.out.println("[PASS] Test 16: Cham cong Check-in / Check-out (chan sai ngay/gio & chan NV huy ca da duyet)");
 
         // 17. Đổi ca / Nhượng ca 3 bước: nv_an tạo -> nv_binh nhận -> lanhdao duyệt
         TestClient anV2 = connectAndLogin(lanIp, testPort, "nv_an", "123456");

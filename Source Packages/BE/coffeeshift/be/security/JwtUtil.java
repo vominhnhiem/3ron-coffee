@@ -23,6 +23,7 @@ public final class JwtUtil {
         public int userId;
         public String username;
         public String roleCode;
+        public long iat;
         public long exp;
     }
 
@@ -33,17 +34,21 @@ public final class JwtUtil {
 
     // Ký phát hành token JWT HS256 (mặc định hết hạn sau 24 giờ)
     public static String sign(User user, String secret, long ttlSeconds) {
+        return signAt(user, secret, System.currentTimeMillis() / 1000L, ttlSeconds);
+    }
+
+    // Ký phát hành token JWT HS256 với mốc iat chỉ định (dùng khi xoay token ngay sau đổi mật khẩu)
+    public static String signAt(User user, String secret, long iatSeconds, long ttlSeconds) {
         JsonObject header = new JsonObject();
         header.addProperty("alg", "HS256");
         header.addProperty("typ", "JWT");
 
-        long now = System.currentTimeMillis() / 1000L;
         JsonObject payload = new JsonObject();
         payload.addProperty("sub", user.userId);
         payload.addProperty("usr", user.username);
         payload.addProperty("role", user.roleCode);
-        payload.addProperty("iat", now);
-        payload.addProperty("exp", now + ttlSeconds);
+        payload.addProperty("iat", iatSeconds);
+        payload.addProperty("exp", iatSeconds + ttlSeconds);
 
         String h = B64_ENC.encodeToString(GSON.toJson(header).getBytes(StandardCharsets.UTF_8));
         String p = B64_ENC.encodeToString(GSON.toJson(payload).getBytes(StandardCharsets.UTF_8));
@@ -81,6 +86,7 @@ public final class JwtUtil {
             c.userId = obj.get("sub").getAsInt();
             c.username = obj.has("usr") ? obj.get("usr").getAsString() : "";
             c.roleCode = obj.has("role") ? obj.get("role").getAsString() : "";
+            c.iat = obj.has("iat") ? obj.get("iat").getAsLong() : 0L;
             c.exp = exp;
             return c;
         } catch (Exception ex) {

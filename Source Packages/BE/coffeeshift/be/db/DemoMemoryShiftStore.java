@@ -376,7 +376,15 @@ public class DemoMemoryShiftStore implements ShiftStore {
         for (User u : users) {
             if (managerBranchOnly && u.branchId != null && !Objects.equals(u.branchId, requester.branchId)) continue;
             if (staffOnly && (!"NHAN_VIEN".equals(u.roleCode) || !Objects.equals(u.branchId, requester.branchId))) continue;
-            data.users.add(u);
+            if (staffOnly && u.userId != requester.userId) {
+                User safe = new User(u.userId, u.username, u.fullName, "", u.roleCode, u.roleName,
+                        u.branchId, u.branchName, u.positionId, u.positionName);
+                safe.email = "";
+                safe.active = u.active;
+                data.users.add(safe);
+            } else {
+                data.users.add(u);
+            }
         }
 
         // Thông báo riêng của người dùng hiện tại
@@ -573,6 +581,9 @@ public class DemoMemoryShiftStore implements ShiftStore {
         if ("NHAN_VIEN".equals(actor.roleCode) && r.userId != actor.userId) {
             throw new IllegalArgumentException("Bạn chỉ được hủy đăng ký của chính mình.");
         }
+        if ("NHAN_VIEN".equals(actor.roleCode) && "APPROVED".equals(r.status)) {
+            throw new IllegalArgumentException("Ca đã được duyệt, nhân viên không thể tự hủy. Vui lòng tạo yêu cầu Đổi / Nhượng ca hoặc liên hệ Quản lý.");
+        }
         if ("QUAN_LY".equals(actor.roleCode) && r.userId != actor.userId) {
             SqlServerShiftStore.requireManageBranchPermission(actor, s == null ? null : s.branchId, "hủy đơn đăng ký");
         }
@@ -651,15 +662,12 @@ public class DemoMemoryShiftStore implements ShiftStore {
             }
         }
         Shift s = findShift(r.shiftId);
-        LocalDateTime now = LocalDateTime.now();
-        int late = 0;
-        if (s != null) {
-            LocalDateTime scheduled = LocalDateTime.of(LocalDate.parse(s.shiftDate), DbConfig.parseTime(s.startTime));
-            long diff = Duration.between(scheduled, now).toMinutes();
-            if (diff > 0 && LocalDate.parse(s.shiftDate).equals(now.toLocalDate())) {
-                late = (int) diff;
-            }
+        if (s == null) {
+            throw new IllegalArgumentException("Không tìm thấy ca trực tương ứng.");
         }
+        LocalDateTime now = DbConfig.nowVn();
+        int late = SqlServerShiftStore.validateCheckInWindowAndCalcLate(
+                LocalDate.parse(s.shiftDate), s.startTime, s.endTime, now);
         AttendanceRecord att = new AttendanceRecord();
         att.attendanceId = nextAttId++;
         att.registrationId = registrationId;
@@ -698,7 +706,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         if ("NHAN_VIEN".equals(actor.roleCode) && target.userId != actor.userId) {
             throw new IllegalArgumentException("Bạn chỉ được Check-out cho ca của chính mình.");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = DbConfig.nowVn();
         LocalDateTime inTime = LocalDateTime.parse(target.checkInAt, FMT);
         double actualHours = Math.max(0.25, Math.round(Duration.between(inTime, now).toMinutes() * 100.0 / 60.0) / 100.0);
         target.checkOutAt = now.format(FMT);

@@ -7,8 +7,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Properties;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 // Quản lý cấu hình kết nối SQL Server, WebSocket/HTTP, TLS, JWT và SMTP (đọc từ db.properties hoặc biến môi trường)
 public class DbConfig {
@@ -19,14 +23,20 @@ public class DbConfig {
     public String user = "sa";
     public String password = "";
 
+    // Múi giờ chuẩn Việt Nam (UTC+7) dùng chung cho Check-in/Check-out & nhật ký trên Docker/Render
+    public static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final int PBKDF2_ITERATIONS = 100_000;
+    private static final int PBKDF2_KEY_BITS = 256;
+
     // Cấu hình mạng & bảo mật V2
     public int wsPort = 8887;
     public int httpPort = 8080;
     public boolean tlsEnabled = false;
     public String displayHost = "localhost"; // Đổi nhanh giữa localhost, IP LAN hoặc IP/Domain Cloud
-    public String jwtSecret = "saigon-brew-v2-default-jwt-secret-key-2026-32bytes";
+    public String jwtSecret = "";
+    public boolean jwtSecretEphemeral = false; // true nếu chưa cấu hình JWT_SECRET cố định
     public String keystorePath = "server_keystore.p12";
-    public String keystorePassword = "saigonbrew2026";
+    public String keystorePassword = "";
 
     // Cấu hình SMTP tùy chọn (để trống nếu chưa gửi email thật; không hardcode mật khẩu Gmail)
     public String smtpHost = "";
@@ -79,10 +89,33 @@ public class DbConfig {
         cfg.wsPort = parseInt(System.getenv("WS_PORT"), cfg.wsPort);
         cfg.httpPort = parseInt(System.getenv("PORT"), cfg.httpPort);
         cfg.jwtSecret = envOr("JWT_SECRET", cfg.jwtSecret);
+        // Không dùng khóa JWT hardcode công khai: nếu chưa cấu hình (hoặc đang là khóa mẫu cũ), tự sinh khóa ngẫu nhiên 32 byte
+        if (cfg.jwtSecret == null || cfg.jwtSecret.isBlank()
+                || "saigon-brew-v2-default-jwt-secret-key-2026-32bytes".equals(cfg.jwtSecret)) {
+            cfg.jwtSecret = generateRandomHex(32);
+            cfg.jwtSecretEphemeral = true;
+        }
+        cfg.keystorePassword = envOr("TLS_KEYSTORE_PASS", cfg.keystorePassword);
         cfg.smtpHost = envOr("SMTP_HOST", cfg.smtpHost);
         cfg.smtpUser = envOr("SMTP_USER", cfg.smtpUser);
         cfg.smtpPassword = envOr("SMTP_PASSWORD", cfg.smtpPassword);
         return cfg;
+    }
+
+    // Lấy thời gian hiện tại theo múi giờ Việt Nam (UTC+7)
+    public static LocalDateTime nowVn() {
+        return LocalDateTime.now(VN_ZONE);
+    }
+
+    // Sinh chuỗi hex ngẫu nhiên an toàn bằng SecureRandom
+    public static String generateRandomHex(int numBytes) {
+        byte[] bytes = new byte[numBytes];
+        new SecureRandom().nextBytes(bytes);
+        StringBuilder sb = new StringBuilder(numBytes * 2);
+        for (byte b : bytes) {
+            sb.append(String.format("%02x", b));
+        }
+        return sb.toString();
     }
 
     // Lưu cấu hình hiện tại xuống file db.properties
@@ -135,29 +168,60 @@ public class DbConfig {
         }
     }
 
-    // Băm mật khẩu có Salt ngẫu nhiên 16 byte: định dạng "<saltHex>$<sha256(saltHex + plain)>"
+    // Băm mật khẩu an toàn PBKDF2-HMAC-SHA256 (100.000 vòng + Salt 12 byte): "pbkdf2$<saltHex>$<hashHex>" (96 ký tự)
     public static String hashPasswordWithSalt(String plain) {
-        byte[] bytes = new byte[12];
-        new SecureRandom().nextBytes(bytes);
-        StringBuilder salt = new StringBuilder();
-        for (byte b : bytes) {
-            salt.append(String.format("%02x", b));
-        }
-        return salt + "$" + sha256(salt + plain);
+        String saltHex = generateRandomHex(12);
+        return "pbkdf2$" + saltHex + "$" + pbkdf2Hex(plain, saltHex);
     }
 
-    // Xác thực mật khẩu hỗ trợ cả định dạng mới (salt$sha256) và dữ liệu cũ (sha256 64 ký tự)
+    // Tính khóa dẫn xuất PBKDF2-HMAC-SHA256 bằng JDK thuần
+    private static String pbkdf2Hex(String plain, String saltHex) {
+        try {
+            PBEKeySpec spec = new PBEKeySpec(
+                    plain.toCharArray(),
+                    saltHex.getBytes(StandardCharsets.UTF_8),
+                    PBKDF2_ITERATIONS,
+                    PBKDF2_KEY_BITS);
+            SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] hash = skf.generateSecret(spec).getEncoded();
+            StringBuilder sb = new StringBuilder(hash.length * 2);
+            for (byte b : hash) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new RuntimeException("Loi bam PBKDF2WithHmacSHA256", e);
+        }
+    }
+
+    // Xác thực mật khẩu hỗ trợ PBKDF2 mới, salt$sha256 V2 và sha256 V1 (so sánh hằng thời gian chống timing attack)
     public static boolean verifyPassword(String plain, String storedHash) {
         if (plain == null || storedHash == null) {
             return false;
+        }
+        if (storedHash.startsWith("pbkdf2$")) {
+            String[] parts = storedHash.split("\\$");
+            if (parts.length != 3) {
+                return false;
+            }
+            String actual = pbkdf2Hex(plain, parts[1]);
+            return MessageDigest.isEqual(
+                    actual.toLowerCase().getBytes(StandardCharsets.UTF_8),
+                    parts[2].toLowerCase().getBytes(StandardCharsets.UTF_8));
         }
         int sep = storedHash.indexOf('$');
         if (sep > 0) {
             String salt = storedHash.substring(0, sep);
             String expected = storedHash.substring(sep + 1);
-            return sha256(salt + plain).equalsIgnoreCase(expected);
+            String actual = sha256(salt + plain);
+            return MessageDigest.isEqual(
+                    actual.toLowerCase().getBytes(StandardCharsets.UTF_8),
+                    expected.toLowerCase().getBytes(StandardCharsets.UTF_8));
         }
-        return sha256(plain).equalsIgnoreCase(storedHash);
+        String actual = sha256(plain);
+        return MessageDigest.isEqual(
+                actual.toLowerCase().getBytes(StandardCharsets.UTF_8),
+                storedHash.toLowerCase().getBytes(StandardCharsets.UTF_8));
     }
 
     // Kiểm tra trùng khung giờ trong cùng ngày: [s1, e1) giao [s2, e2) khi s1 < e2 và s2 < e1

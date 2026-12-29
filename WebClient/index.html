@@ -750,7 +750,6 @@
               <option value="CLOSED">Đã đóng (CLOSED)</option>
             </select>
             <button class="btn btn-outline btn-sm staff-only" onclick="send({action:'SUGGEST_OPTIMAL_SHIFTS'})">Gợi ý ca tối ưu</button>
-            <button class="btn btn-outline btn-sm mgr-only" onclick="send({action:'AUTO_BALANCE_PREVIEW'})">Phân tích cân bằng</button>
             <button class="btn btn-accent btn-sm mgr-only" onclick="doAutoAssign()">Tự động xếp ca</button>
             <button class="btn btn-outline btn-sm mgr-only" onclick="openModal('cloneModal')">Nhân bản tuần</button>
             <button class="btn btn-primary btn-sm mgr-only" onclick="openShiftModal(null)">+ Tạo ca mới</button>
@@ -941,10 +940,18 @@
       <div class="field"><label>Chi nhánh</label><select id="mBranch"></select></div>
       <div class="field"><label>Vị trí</label><select id="mPos"></select></div>
     </div>
-    <div class="field"><label>Tên ca trực</label><input id="mShiftName" type="text" placeholder="VD: Ca Sáng - Pha chế Q1"></div>
+    <div class="field">
+      <label>Khung ca mặc định</label>
+      <div class="toolbar" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-outline btn-sm shift-preset-btn" data-preset="1" onclick="applyShiftPreset(1,'06:00','12:00')">Ca 1 (06:00–12:00)</button>
+        <button type="button" class="btn btn-outline btn-sm shift-preset-btn" data-preset="2" onclick="applyShiftPreset(2,'12:00','17:00')">Ca 2 (12:00–17:00)</button>
+        <button type="button" class="btn btn-outline btn-sm shift-preset-btn" data-preset="3" onclick="applyShiftPreset(3,'17:00','22:00')">Ca 3 (17:00–22:00)</button>
+      </div>
+    </div>
+    <div class="field"><label>Tên ca trực</label><input id="mShiftName" type="text" placeholder="VD: Ca 1 - Pha chế"></div>
     <div class="grid-3">
       <div class="field"><label>Ngày trực</label><input id="mShiftDate" type="date"></div>
-      <div class="field"><label>Giờ bắt đầu</label><input id="mStart" type="time" value="07:00"></div>
+      <div class="field"><label>Giờ bắt đầu</label><input id="mStart" type="time" value="06:00"></div>
       <div class="field"><label>Giờ kết thúc</label><input id="mEnd" type="time" value="12:00"></div>
     </div>
     <div class="field"><label>Số nhân sự tối đa</label><input id="mSlots" type="number" min="1" value="2"></div>
@@ -952,6 +959,14 @@
   <div class="modal-foot">
     <button class="btn btn-outline" onclick="closeModal('shiftModal')">Hủy</button>
     <button class="btn btn-primary" onclick="submitShift()">Lưu ca trực</button>
+  </div>
+</div></div>
+
+<div id="shiftDetailModal" class="modal-bg"><div class="modal" style="max-width:560px">
+  <div class="modal-head"><strong id="shiftDetailTitle">Nhân sự tham gia ca</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('shiftDetailModal')">✕</button></div>
+  <div class="modal-body" id="shiftDetailBody"></div>
+  <div class="modal-foot">
+    <button class="btn btn-primary" onclick="closeModal('shiftDetailModal')">Đóng</button>
   </div>
 </div></div>
 
@@ -1265,6 +1280,14 @@ function handleMessage(m) {
       Notification.requestPermission().catch(() => {});
     }
     toast(m.message);
+    return;
+  }
+  if (m.action === 'CHANGE_PASSWORD' && m.status === 'OK') {
+    if (m.token) {
+      state.token = m.token;
+      localStorage.setItem('sb_jwt_token', m.token);
+    }
+    toast(m.message || 'Đổi mật khẩu thành công.');
     return;
   }
   if (m.action === 'LOGIN' && m.status === 'ERROR') {
@@ -1590,15 +1613,15 @@ function renderShifts() {
     const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId);
     let acts = '';
     if (isStaff && s.status === 'OPEN') {
-      acts = `<button class="btn btn-primary btn-sm" onclick="registerShift(${s.shiftId})">Đăng ký</button>`;
+      acts = `<button class="btn btn-primary btn-sm" onclick="event.stopPropagation();registerShift(${s.shiftId})">Đăng ký</button>`;
     } else if (canManage) {
       const nextSt = s.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
       acts = `<div class="toolbar">
-        <button class="btn btn-outline btn-sm" onclick="openShiftModalById(${s.shiftId})">Sửa</button>
-        <button class="btn btn-outline btn-sm" onclick="send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'})">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openShiftModalById(${s.shiftId})">Sửa</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'})">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
       </div>`;
     }
-    return `<tr class="stagger-item" style="--i:${idx}">
+    return `<tr class="stagger-item" style="--i:${idx};cursor:pointer" title="Bấm để xem nhân sự tham gia ca" onclick="openShiftDetail(${s.shiftId})">
       <td><strong>#${s.shiftId}</strong></td>
       <td><strong>${esc(s.shiftName)}</strong></td>
       <td>${esc(s.branchName)}</td>
@@ -1611,21 +1634,64 @@ function renderShifts() {
   }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Không có ca trực nào khớp bộ lọc.</td></tr>`;
 }
 
-// Hiển thị lịch làm việc gom theo từng ngày/tuần
+// Hiển thị lịch làm việc gom theo từng ngày/tuần kèm nút Đăng ký nhanh trên từng ô ca
 function renderCalendar() {
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  const myRegsByShift = {};
+  if (isStaff) {
+    (state.data.registrations || []).forEach(r => {
+      if (r.userId === state.user.userId && (r.status === 'PENDING' || r.status === 'APPROVED')) {
+        myRegsByShift[r.shiftId] = r;
+      }
+    });
+  }
   const byDate = {};
   (state.data.shifts || []).filter(s => matchSelectedBranch(s.branchId, s.branchName)).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
   const dates = Object.keys(byDate).sort();
   document.getElementById('weekGrid').innerHTML = dates.map((dt, idx) => `
     <div class="day-col stagger-item" style="--i:${idx}">
       <div class="day-title">${dt} (${byDate[dt].length} ca)</div>
-      ${byDate[dt].map(s => `
-        <div class="shift-chip ${s.status.toLowerCase()}">
+      ${byDate[dt].map(s => {
+        let actionHtml = '';
+        if (isStaff) {
+          const myReg = myRegsByShift[s.shiftId];
+          if (myReg) {
+            actionHtml = `<span class="badge b-${myReg.status.toLowerCase()}">${statusVi(myReg.status)}</span>`;
+          } else if (s.status === 'OPEN') {
+            actionHtml = `<button class="btn btn-primary btn-sm" style="padding:3px 10px;font-size:12px" onclick="event.stopPropagation();registerShift(${s.shiftId})">Đăng ký</button>`;
+          } else {
+            actionHtml = `<span class="badge b-${s.status.toLowerCase()}">${statusVi(s.status)}</span>`;
+          }
+        } else if (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId) {
+          actionHtml = `<button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px" onclick="event.stopPropagation();openShiftModalById(${s.shiftId})">Sửa</button>`;
+        }
+        return `
+        <div class="shift-chip ${s.status.toLowerCase()}" style="cursor:pointer" title="Bấm để xem nhân sự tham gia ca" onclick="openShiftDetail(${s.shiftId})">
           <strong>${esc(s.shiftName)}</strong><br>
-          <span>${s.startTime}–${s.endTime} • ${esc(s.branchName)}</span><br>
-          <span style="font-weight:700">${s.approvedCount}/${s.maxSlots} người</span>
-        </div>`).join('')}
+          <span>${s.startTime}–${s.endTime} • ${esc(s.branchName)}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:6px">
+            <span style="font-weight:700">${s.approvedCount}/${s.maxSlots} người</span>
+            ${actionHtml}
+          </div>
+        </div>`;
+      }).join('')}
     </div>`).join('') || '<div style="padding:20px;color:var(--muted)">Chưa có lịch ca trực.</div>';
+}
+
+// Kiểm tra ca trực có đang nằm trong khung giờ Check-in hợp lệ theo giờ Việt Nam (UTC+7) hay không
+function getCheckInWindowState(shiftDate, startTime, endTime) {
+  const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+  const todayStr = vnNow.toISOString().slice(0, 10);
+  if (todayStr < shiftDate) return { ok: false, label: 'Chưa tới ngày trực' };
+  if (todayStr > shiftDate) return { ok: false, label: 'Ca đã qua' };
+  const nowMins = vnNow.getUTCHours() * 60 + vnNow.getUTCMinutes();
+  const [sh, sm] = String(startTime || '00:00').split(':').map(Number);
+  const [eh, em] = String(endTime || '00:00').split(':').map(Number);
+  const startMins = sh * 60 + sm;
+  const endMins = eh * 60 + em;
+  if (nowMins < startMins - 30) return { ok: false, label: 'Chưa tới giờ Check-in' };
+  if (nowMins >= endMins) return { ok: false, label: 'Ca đã kết thúc' };
+  return { ok: true, label: 'Sẵn sàng Check-in' };
 }
 
 // Hiển thị bảng chấm công nhanh, tổng giờ công và ước tính lương
@@ -1638,8 +1704,11 @@ function renderAttendance() {
     const approved = (d.registrations || []).filter(r => r.userId === state.user.userId && r.status === 'APPROVED');
     document.getElementById('tbQuickCheck').innerHTML = approved.map((r, idx) => {
       const a = attByReg[r.registrationId];
-      let btn = `<button class="btn btn-primary btn-sm" onclick="send({action:'CHECK_IN',registrationId:${r.registrationId},shiftId:${r.shiftId},note:'Check-in từ Web'})">Check-in vào ca</button>`;
-      let st = '<span class="badge b-pending">Chưa chấm công</span>';
+      const win = getCheckInWindowState(r.shiftDate, r.startTime, r.endTime);
+      let btn = win.ok
+        ? `<button class="btn btn-primary btn-sm" onclick="send({action:'CHECK_IN',registrationId:${r.registrationId},shiftId:${r.shiftId},note:'Check-in từ Web'})">Check-in vào ca</button>`
+        : `<button class="btn btn-outline btn-sm" disabled style="opacity:0.6;cursor:not-allowed" title="${esc(win.label)}">${esc(win.label)}</button>`;
+      let st = win.ok ? '<span class="badge b-pending">Chưa chấm công</span>' : `<span class="badge b-closed">${esc(win.label)}</span>`;
       if (a && a.status === 'CHECKED_IN') {
         st = `<span class="badge b-checked_in">Đang làm từ ${a.checkInAt}</span>`;
         btn = `<button class="btn btn-accent btn-sm" onclick="send({action:'CHECK_OUT',registrationId:${r.registrationId},shiftId:${r.shiftId},note:'Check-out từ Web'})">Check-out tan ca</button>`;
@@ -1727,16 +1796,14 @@ function renderRegs() {
   document.getElementById('tbRegs').innerHTML = regList.map((r, idx) => {
     let acts = '';
     if (!isStaff && r.status === 'PENDING') {
-      const staffEmail = (state.data.users || []).find(u => u.userId === r.userId)?.email || '';
-      const emailArg = JSON.stringify(staffEmail).replace(/"/g, '&quot;');
       acts = `<div class="toolbar">
-        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true,email:${emailArg}})">Duyệt</button>
-        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false,email:${emailArg}})">Từ chối</button>
+        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true})">Duyệt</button>
+        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false})">Từ chối</button>
       </div>`;
-    } else if (r.status === 'PENDING' || r.status === 'APPROVED') {
-      if (isStaff && r.userId === state.user.userId) {
-        acts = `<button class="btn btn-outline btn-sm" onclick="send({action:'CANCEL_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId}})">Hủy đăng ký</button>`;
-      }
+    } else if (r.status === 'PENDING' && isStaff && r.userId === state.user.userId) {
+      acts = `<button class="btn btn-outline btn-sm" onclick="send({action:'CANCEL_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId}})">Hủy đăng ký</button>`;
+    } else if (r.status === 'APPROVED' && !isStaff) {
+      acts = `<button class="btn btn-danger btn-sm" onclick="openConfirmModal('Xác nhận hủy ca đã duyệt của ${esc(r.fullName).replace(/'/g, '')}?', () => send({action:'CANCEL_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId}}))">Hủy ca</button>`;
     }
     return `<tr class="stagger-item" style="--i:${idx}">
       <td>#${r.registrationId}</td>
@@ -1827,6 +1894,61 @@ function submitRegisterShift() {
   if (shiftId > 0) send({ action: 'REGISTER_SHIFT', shiftId, note });
 }
 
+// Mở hộp thoại xem danh sách nhân sự đã duyệt / đang chờ trong 1 ca trực
+function openShiftDetail(shiftId) {
+  const s = (state.data?.shifts || []).find(x => x.shiftId === shiftId);
+  if (!s) return;
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId);
+  const regs = (state.data?.registrations || []).filter(r => r.shiftId === shiftId && (r.status === 'APPROVED' || r.status === 'PENDING'));
+  const approved = regs.filter(r => r.status === 'APPROVED');
+  const pending = regs.filter(r => r.status === 'PENDING');
+
+  document.getElementById('shiftDetailTitle').textContent = `Ca #${s.shiftId} — ${s.shiftName}`;
+  const renderList = (items, emptyText) => items.length ? items.map(r => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;margin-bottom:6px;background:#fff">
+      <div>
+        <strong>${esc(r.fullName)}</strong>
+        ${r.note ? `<br><small style="color:var(--muted)">Ghi chú: ${esc(r.note)}</small>` : ''}
+      </div>
+      <div class="toolbar" style="gap:6px">
+        <span class="badge b-${r.status.toLowerCase()}">${statusVi(r.status)}</span>
+        ${canManage && r.status === 'PENDING' ? `
+          <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true});closeModal('shiftDetailModal')">Duyệt</button>
+          <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false});closeModal('shiftDetailModal')">Từ chối</button>` : ''}
+      </div>
+    </div>`).join('') : `<div style="color:var(--muted);font-size:13px;padding:6px 0">${emptyText}</div>`;
+
+  document.getElementById('shiftDetailBody').innerHTML = `
+    <div style="padding:10px 12px;border-radius:10px;background:var(--cream);margin-bottom:12px;font-size:13px">
+      <strong>${esc(s.branchName)}</strong> • ${esc(s.positionName)} (${fmtVnd(s.hourlyRate)}/h)<br>
+      Ngày: <strong>${s.shiftDate}</strong> (${s.startTime}–${s.endTime}) • Đã duyệt: <strong>${s.approvedCount}/${s.maxSlots}</strong> (+${s.pendingCount} chờ)
+    </div>
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px">Đã duyệt tham gia (${approved.length})</div>
+    ${renderList(approved, isStaff ? 'Chưa có lượt đăng ký đã duyệt của bạn trong ca này.' : 'Chưa có nhân viên nào được duyệt vào ca này.')}
+    <div style="font-weight:700;font-size:13px;margin:12px 0 6px">Đang chờ duyệt (${pending.length})</div>
+    ${renderList(pending, 'Không có đơn chờ duyệt.')}`;
+  openModal('shiftDetailModal');
+}
+
+// Áp dụng nhanh 1 trong 3 khung ca mặc định (Ca 1: 06-12, Ca 2: 12-17, Ca 3: 17-22)
+function applyShiftPreset(num, start, end) {
+  document.getElementById('mStart').value = start;
+  document.getElementById('mEnd').value = end;
+  document.querySelectorAll('.shift-preset-btn').forEach(btn => {
+    const active = btn.getAttribute('data-preset') === String(num);
+    btn.classList.toggle('btn-primary', active);
+    btn.classList.toggle('btn-outline', !active);
+  });
+  const nameInput = document.getElementById('mShiftName');
+  const curName = nameInput.value.trim();
+  if (!curName || /^Ca [123]\b/.test(curName)) {
+    const posSel = document.getElementById('mPos');
+    const posName = posSel?.options[posSel.selectedIndex]?.text || '';
+    nameInput.value = posName ? `Ca ${num} - ${posName}` : `Ca ${num}`;
+  }
+}
+
 // Tra ca trực theo ID để tránh lỗi ký tự đặc biệt khi truyền JSON trong onclick HTML
 function openShiftModalById(shiftId) {
   const shift = (state.data?.shifts || []).find(s => s.shiftId === shiftId) || null;
@@ -1837,6 +1959,10 @@ function openShiftModalById(shiftId) {
 function openShiftModal(shift) {
   document.getElementById('mShiftId').value = shift ? shift.shiftId : '';
   document.getElementById('shiftModalTitle').textContent = shift ? `Sửa ca #${shift.shiftId}` : 'Tạo ca trực mới';
+  document.querySelectorAll('.shift-preset-btn').forEach(btn => {
+    btn.classList.remove('btn-primary');
+    btn.classList.add('btn-outline');
+  });
   if (shift) {
     document.getElementById('mBranch').value = shift.branchId;
     document.getElementById('mPos').value = shift.positionId;
@@ -1849,6 +1975,8 @@ function openShiftModal(shift) {
     if (state.user.branchId) document.getElementById('mBranch').value = state.user.branchId;
     document.getElementById('mShiftName').value = '';
     document.getElementById('mShiftDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('mStart').value = '06:00';
+    document.getElementById('mEnd').value = '12:00';
     document.getElementById('mSlots').value = 2;
   }
   openModal('shiftModal');

@@ -523,6 +523,11 @@ public class SqlServerShiftStore implements ShiftStore {
                     User u = mapUser(rs);
                     if (isManagerBranchOnly && u.branchId != null && !Objects.equals(u.branchId, requester.branchId)) continue;
                     if (isStaffOnly && (!"NHAN_VIEN".equals(u.roleCode) || !Objects.equals(u.branchId, requester.branchId))) continue;
+                    if (isStaffOnly && u.userId != requester.userId) {
+                        // Ẩn SĐT & Email của đồng nghiệp đối với tài khoản Nhân viên (giảm lộ thông tin cá nhân)
+                        u.phone = "";
+                        u.email = "";
+                    }
                     d.users.add(u);
                 }
             }
@@ -1251,6 +1256,9 @@ public class SqlServerShiftStore implements ShiftStore {
             if ("NHAN_VIEN".equals(actor.roleCode) && ownerId != actor.userId) {
                 throw new IllegalArgumentException("Bạn chỉ được hủy đăng ký của chính mình.");
             }
+            if ("NHAN_VIEN".equals(actor.roleCode) && "APPROVED".equals(oldStatus)) {
+                throw new IllegalArgumentException("Ca đã được duyệt, nhân viên không thể tự hủy. Vui lòng tạo yêu cầu Đổi / Nhượng ca hoặc liên hệ Quản lý.");
+            }
             if ("QUAN_LY".equals(actor.roleCode) && ownerId != actor.userId) {
                 requireManageBranchPermission(actor, shiftBranchId, "hủy đơn đăng ký");
             }
@@ -1602,17 +1610,40 @@ public class SqlServerShiftStore implements ShiftStore {
         }
     }
 
-    // Chấm công vào ca đã duyệt và tự động tính số phút đi trễ
+    // Kiểm tra điều kiện thời gian Check-in hợp lệ: đúng ngày trực và trong khung [StartTime - 30 phút, EndTime)
+    public static int validateCheckInWindowAndCalcLate(LocalDate shiftDate, String startTime, String endTime, LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        if (today.isBefore(shiftDate)) {
+            throw new IllegalArgumentException("Chưa đến ngày trực (" + shiftDate + "), không thể Check-in.");
+        }
+        if (today.isAfter(shiftDate)) {
+            throw new IllegalArgumentException("Ca trực ngày " + shiftDate + " đã qua, không thể Check-in.");
+        }
+        LocalDateTime startDt = LocalDateTime.of(shiftDate, DbConfig.parseTime(startTime));
+        LocalDateTime earliestDt = startDt.minusMinutes(30);
+        LocalDateTime endDt = LocalDateTime.of(shiftDate, DbConfig.parseTime(endTime));
+        if (now.isBefore(earliestDt)) {
+            throw new IllegalArgumentException("Chưa đến giờ Check-in (chỉ mở từ "
+                    + earliestDt.toLocalTime().toString().substring(0, 5) + " đến " + endTime + ").");
+        }
+        if (!now.isBefore(endDt)) {
+            throw new IllegalArgumentException("Ca trực đã kết thúc lúc " + endTime + ", không thể Check-in.");
+        }
+        long diff = Duration.between(startDt, now).toMinutes();
+        return diff > 0 ? (int) diff : 0;
+    }
+
+    // Chấm công vào ca đã duyệt và tự động tính số phút đi trễ (bắt buộc đúng ngày & trong khung giờ ca)
     @Override
     public String checkIn(User actor, int registrationId, String note) throws Exception {
         return runTransaction(conn -> {
-            String sql = "SELECT r.RegistrationId, r.ShiftId, r.UserId, r.Status, u.FullName, s.ShiftName, s.ShiftDate, s.StartTime "
+            String sql = "SELECT r.RegistrationId, r.ShiftId, r.UserId, r.Status, u.FullName, s.ShiftName, s.ShiftDate, s.StartTime, s.EndTime "
                     + "FROM dbo.ShiftRegistrations r JOIN dbo.Users u ON r.UserId = u.UserId JOIN dbo.Shifts s ON r.ShiftId = s.ShiftId "
                     + "WHERE r.RegistrationId = ?";
             int shiftId, userId;
             String fullName, shiftName, regStatus;
             LocalDate shiftDate;
-            String startTime;
+            String startTime, endTime;
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setInt(1, registrationId);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -1624,6 +1655,7 @@ public class SqlServerShiftStore implements ShiftStore {
                     shiftName = rs.getString("ShiftName");
                     shiftDate = rs.getDate("ShiftDate").toLocalDate();
                     startTime = rs.getTime("StartTime").toString().substring(0, 5);
+                    endTime = rs.getTime("EndTime").toString().substring(0, 5);
                 }
             }
             if (!"APPROVED".equals(regStatus)) throw new IllegalArgumentException("Chỉ được chấm công cho ca đã DUYỆT.");
@@ -1636,12 +1668,8 @@ public class SqlServerShiftStore implements ShiftStore {
                     if (rs.next()) throw new IllegalArgumentException("Ca này đã Check-in trước đó.");
                 }
             }
-            LocalDateTime now = LocalDateTime.now();
-            int late = 0;
-            if (shiftDate.equals(now.toLocalDate())) {
-                long diff = Duration.between(LocalDateTime.of(shiftDate, DbConfig.parseTime(startTime)), now).toMinutes();
-                if (diff > 0) late = (int) diff;
-            }
+            LocalDateTime now = DbConfig.nowVn();
+            int late = validateCheckInWindowAndCalcLate(shiftDate, startTime, endTime, now);
             try (PreparedStatement ps = conn.prepareStatement(
                     "INSERT INTO dbo.AttendanceLogs (RegistrationId, CheckInAt, LateMinutes, WorkedHours, Status, Note) VALUES (?, ?, ?, 0, 'CHECKED_IN', ?)")) {
                 ps.setInt(1, registrationId);
@@ -1684,7 +1712,7 @@ public class SqlServerShiftStore implements ShiftStore {
             if ("NHAN_VIEN".equals(actor.roleCode) && userId != actor.userId) {
                 throw new IllegalArgumentException("Bạn chỉ được Check-out cho ca của chính mình.");
             }
-            LocalDateTime now = LocalDateTime.now();
+            LocalDateTime now = DbConfig.nowVn();
             double hours = Math.max(0.25, Math.round(Duration.between(checkInAt, now).toMinutes() * 100.0 / 60.0) / 100.0);
             try (PreparedStatement ps = conn.prepareStatement(
                     "UPDATE dbo.AttendanceLogs SET CheckOutAt = ?, WorkedHours = ?, Status = 'COMPLETED', Note = CASE WHEN ? <> '' THEN ? ELSE Note END WHERE AttendanceId = ?")) {

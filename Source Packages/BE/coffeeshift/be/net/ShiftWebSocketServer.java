@@ -34,21 +34,32 @@ public class ShiftWebSocketServer extends WebSocketServer {
     private static final int MAX_FAILED_LOGINS = 5;
     private static final long LOGIN_LOCK_MILLIS = 30_000L;
     private static final int MAX_CONNECTIONS_PER_IP = 20;
+    private static final int MAX_MESSAGE_CHARS = 32_768;
+    private static final int RATE_LIMIT_MAX_MSGS = 30;
+    private static final long RATE_LIMIT_WINDOW_MS = 5_000L;
+    private static final int SHIFT_LOCK_STRIPES = 64;
 
     private final ShiftStore store;
     private final ServerEventListener uiListener;
     private final DbConfig config;
     private final EmailNotifier emailNotifier;
     private boolean tlsActive;
+    private volatile boolean fallbackMemoryMode;
 
     // Lưu danh sách Client đã đăng nhập kèm thông tin User & vai trò
     private final Map<WebSocket, User> sessions = new ConcurrentHashMap<>();
+    // Lưu IP thật của từng kết nối (ưu tiên X-Forwarded-For khi chạy sau Reverse Proxy như Render)
+    private final Map<WebSocket, String> clientIps = new ConcurrentHashMap<>();
+    // Bộ đếm tần suất gói tin theo từng kết nối để chống spam/DoS
+    private final Map<WebSocket, RateWindow> rateWindows = new ConcurrentHashMap<>();
+    // Lưu mốc thời gian đổi mật khẩu (epoch giây) để thu hồi ngay các JWT cũ phát hành trước đó
+    private final Map<Integer, Long> passwordChangedAtSec = new ConcurrentHashMap<>();
     // Theo dõi số lần đăng nhập sai theo IP để chống dò mật khẩu (Brute-force)
     private final Map<String, LoginAttempt> loginAttempts = new ConcurrentHashMap<>();
     // Khóa đồng bộ phiên đăng nhập để đảm bảo mỗi tài khoản chỉ giữ 1 kết nối active tại một thời điểm
     private final Object sessionLock = new Object();
-    // Khóa theo từng mã ca (per-shift lock) thay cho khóa toàn cục, tránh nghẽn khi nhiều chi nhánh thao tác song song
-    private final ConcurrentHashMap<Integer, Object> shiftLocks = new ConcurrentHashMap<>();
+    // Mảng 64 khóa cố định (striped lock) thay cho Map vô hạn, tránh rò rỉ RAM khi có nhiều shiftId
+    private final Object[] shiftLockStripes = createLockStripes(SHIFT_LOCK_STRIPES);
     private final Object adminLock = new Object();
     // Khóa tuần tự hóa Broadcast để gói đồng bộ sau luôn mang trạng thái mới nhất
     private final Object broadcastLock = new Object();
@@ -63,6 +74,20 @@ public class ShiftWebSocketServer extends WebSocketServer {
     private static class LoginAttempt {
         int failedCount;
         long lockedUntilMs;
+    }
+
+    private static class RateWindow {
+        long windowStartMs;
+        int count;
+    }
+
+    // Khởi tạo mảng khóa cố định cho striped lock
+    private static Object[] createLockStripes(int size) {
+        Object[] arr = new Object[size];
+        for (int i = 0; i < size; i++) {
+            arr[i] = new Object();
+        }
+        return arr;
     }
 
     public interface ServerEventListener {
@@ -97,9 +122,15 @@ public class ShiftWebSocketServer extends WebSocketServer {
         return tlsActive;
     }
 
-    // Lấy khóa đồng bộ riêng theo từng shiftId (giảm nghẽn so với khóa toàn cục)
+    // Đánh dấu server đang chạy chế độ RAM tạm (fallback khi SQL Cloud gián đoạn) để cảnh báo người dùng
+    public void setFallbackMemoryMode(boolean fallbackMemoryMode) {
+        this.fallbackMemoryMode = fallbackMemoryMode;
+    }
+
+    // Lấy khóa đồng bộ theo striped lock (64 ngăn cố định, tránh leak RAM)
     private Object lockForShift(int shiftId) {
-        return shiftLocks.computeIfAbsent(shiftId > 0 ? shiftId : 0, k -> new Object());
+        int idx = Math.floorMod(shiftId, SHIFT_LOCK_STRIPES);
+        return shiftLockStripes[idx];
     }
 
     // Dừng Thread Pool, bộ gửi Email và đóng kết nối CSDL an toàn
@@ -122,10 +153,11 @@ public class ShiftWebSocketServer extends WebSocketServer {
         log("IP LAN/Wi-Fi để máy khác kết nối: " + String.join(", ", getLanIpAddresses()));
     }
 
-    // Xử lý khi thiết bị mới mở kết nối WebSocket (kiểm tra chống DoS theo IP)
+    // Xử lý khi thiết bị mới mở kết nối WebSocket (lấy IP thật qua X-Forwarded-For & chống DoS theo IP)
     @Override
     public void onOpen(WebSocket conn, ClientHandshake handshake) {
-        String remoteIp = safeRemoteIp(conn);
+        String remoteIp = resolveHandshakeIp(conn, handshake);
+        clientIps.put(conn, remoteIp);
         int sameIpCount = 0;
         for (WebSocket c : getConnections()) {
             if (c != null && c.isOpen() && remoteIp.equals(safeRemoteIp(c))) {
@@ -150,7 +182,10 @@ public class ShiftWebSocketServer extends WebSocketServer {
     @Override
     public void onClose(WebSocket conn, int code, String reason, boolean remote) {
         User u = sessions.remove(conn);
-        String who = u == null ? safeRemoteIp(conn) : (u.fullName + " (" + u.roleName + ")");
+        String ip = safeRemoteIp(conn);
+        clientIps.remove(conn);
+        rateWindows.remove(conn);
+        String who = u == null ? ip : (u.fullName + " (" + u.roleName + ")");
         log("Ngắt kết nối: " + who + (code == 4001 ? " [Bị thay thế bởi phiên mới]" : ""));
         notifyClientsChanged();
         if (u != null && !workerPool.isShutdown()) {
@@ -167,12 +202,41 @@ public class ShiftWebSocketServer extends WebSocketServer {
         log("Lỗi WebSocket: " + ex.getMessage());
     }
 
-    // Nhận gói tin JSON từ mạng và đẩy sang Thread Pool xử lý (không nghẽn Selector)
+    // Nhận gói tin JSON từ mạng, kiểm tra kích thước & rate-limit rồi đẩy sang Thread Pool
     @Override
     public void onMessage(WebSocket conn, String rawJson) {
+        if (rawJson != null && rawJson.length() > MAX_MESSAGE_CHARS) {
+            log("[Bảo mật] Từ chối gói tin vượt quá " + MAX_MESSAGE_CHARS + " ký tự từ " + safeRemoteIp(conn));
+            if (conn != null && conn.isOpen()) {
+                conn.send(WsMessage.response("ERROR", "ERROR", "Gói tin vượt quá kích thước cho phép.").toJson());
+            }
+            return;
+        }
+        if (!allowRateLimit(conn)) {
+            if (conn != null && conn.isOpen()) {
+                conn.send(WsMessage.response("ERROR", "ERROR", "Bạn thao tác quá nhanh, vui lòng thử lại sau vài giây.").toJson());
+            }
+            return;
+        }
         try {
             workerPool.submit(() -> handleMessage(conn, rawJson));
         } catch (RejectedExecutionException ignored) {
+        }
+    }
+
+    // Kiểm tra giới hạn tần suất gói tin trên mỗi kết nối (chống spam Thread Pool)
+    private boolean allowRateLimit(WebSocket conn) {
+        if (conn == null) return false;
+        long now = System.currentTimeMillis();
+        RateWindow rw = rateWindows.computeIfAbsent(conn, k -> new RateWindow());
+        synchronized (rw) {
+            if (now - rw.windowStartMs >= RATE_LIMIT_WINDOW_MS) {
+                rw.windowStartMs = now;
+                rw.count = 1;
+                return true;
+            }
+            rw.count++;
+            return rw.count <= RATE_LIMIT_MAX_MSGS;
         }
     }
 
@@ -201,7 +265,10 @@ public class ShiftWebSocketServer extends WebSocketServer {
             }
             log("Đẩy phiên cũ của " + user.fullName + " [" + user.username + "] tại " + safeRemoteIp(oldConn));
         }
-        WsMessage ok = WsMessage.response(actionName, "OK", welcomeMsg);
+        String finalWelcome = fallbackMemoryMode
+                ? (welcomeMsg + " [CẢNH BÁO: Máy chủ đang chạy RAM tạm do SQL Cloud gián đoạn]")
+                : welcomeMsg;
+        WsMessage ok = WsMessage.response(actionName, "OK", finalWelcome);
         ok.user = user;
         ok.token = JwtUtil.sign(user, config.jwtSecret);
         ok.dashboard = store.loadDashboardData(user, sessions.size(), 1, 30);
@@ -269,6 +336,11 @@ public class ShiftWebSocketServer extends WebSocketServer {
                 JwtUtil.Claims claims = JwtUtil.verify(req.token, config.jwtSecret);
                 if (claims == null) {
                     conn.send(WsMessage.response("AUTH_TOKEN", "ERROR", "Phiên JWT không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.").toJson());
+                    return;
+                }
+                Long changedAt = passwordChangedAtSec.get(claims.userId);
+                if (changedAt != null && claims.iat < changedAt) {
+                    conn.send(WsMessage.response("AUTH_TOKEN", "ERROR", "Mật khẩu đã thay đổi, phiên JWT cũ đã bị thu hồi. Vui lòng đăng nhập lại.").toJson());
                     return;
                 }
                 User user = store.findActiveUserById(claims.userId);
@@ -358,8 +430,8 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     conn.send(WsMessage.response("REVIEW_REGISTRATION", "OK", msg).toJson());
                     log("[REVIEW] " + msg);
                     broadcastDeltaSync("REGISTRATIONS", "[Xác nhận ca] " + msg, null);
-                    // Tự tra Email của nhân viên từ CSDL thay vì phụ thuộc Web gửi lên
-                    String targetEmail = (req.email != null && !req.email.isBlank()) ? req.email : store.findEmailByRegistrationId(req.registrationId);
+                    // Luôn tra Email thật của nhân viên từ CSDL (bỏ qua mọi email do client tự gửi để chống SMTP relay)
+                    String targetEmail = store.findEmailByRegistrationId(req.registrationId);
                     notifyEmailIfAvailable(targetEmail, "baron-coffee - Kết quả duyệt ca", msg);
                     break;
                 }
@@ -472,7 +544,12 @@ public class ShiftWebSocketServer extends WebSocketServer {
                 }
                 case "CHANGE_PASSWORD": {
                     String msg = store.changePassword(actor, req.password, req.newPassword);
-                    conn.send(WsMessage.response("CHANGE_PASSWORD", "OK", msg).toJson());
+                    // Thu hồi toàn bộ JWT phát hành trước thời điểm đổi mật khẩu và cấp token mới tại mốc cutoff
+                    long cutoffSec = (System.currentTimeMillis() / 1000L) + 1L;
+                    passwordChangedAtSec.put(actor.userId, cutoffSec);
+                    WsMessage res = WsMessage.response("CHANGE_PASSWORD", "OK", msg);
+                    res.token = JwtUtil.signAt(actor, config.jwtSecret, cutoffSec, 24L * 3600L);
+                    conn.send(res.toJson());
                     log("[CHANGE_PASSWORD] " + actor.username);
                     break;
                 }
@@ -696,11 +773,32 @@ public class ShiftWebSocketServer extends WebSocketServer {
         uiListener.onClientsChanged(items);
     }
 
-    // Lấy IP Client an toàn, tránh NullPointerException khi rớt mạng đột ngột
-    private static String safeRemoteIp(WebSocket conn) {
+    // Đọc IP thật từ header X-Forwarded-For (khi đứng sau Reverse Proxy như Render) hoặc địa chỉ socket trực tiếp
+    private static String resolveHandshakeIp(WebSocket conn, ClientHandshake handshake) {
+        if (handshake != null) {
+            String xff = handshake.getFieldValue("X-Forwarded-For");
+            if (xff != null && !xff.isBlank()) {
+                String first = xff.split(",")[0].trim();
+                if (!first.isEmpty() && first.length() <= 64) {
+                    return first;
+                }
+            }
+        }
         if (conn == null || conn.getRemoteSocketAddress() == null || conn.getRemoteSocketAddress().getAddress() == null) {
             return "unknown";
         }
         return conn.getRemoteSocketAddress().getAddress().getHostAddress();
+    }
+
+    // Lấy IP Client an toàn, tránh NullPointerException khi rớt mạng đột ngột
+    private String safeRemoteIp(WebSocket conn) {
+        if (conn != null) {
+            String cached = clientIps.get(conn);
+            if (cached != null) return cached;
+            if (conn.getRemoteSocketAddress() != null && conn.getRemoteSocketAddress().getAddress() != null) {
+                return conn.getRemoteSocketAddress().getAddress().getHostAddress();
+            }
+        }
+        return "unknown";
     }
 }
