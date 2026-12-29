@@ -82,7 +82,7 @@ public class EmailNotifier {
                 cmd(tout, tin, "RCPT TO:<" + to + ">", "250");
                 cmd(tout, tin, "DATA", "354");
                 String encodedSubj = "=?UTF-8?B?" + Base64.getEncoder().encodeToString(subject.getBytes(StandardCharsets.UTF_8)) + "?=";
-                tout.write("From: Saigon Brew Coffee <" + from + ">\r\n");
+                tout.write("From: MalzahaCoffe <" + from + ">\r\n");
                 tout.write("To: <" + to + ">\r\n");
                 tout.write("Subject: " + encodedSubj + "\r\n");
                 tout.write("Content-Type: text/plain; charset=UTF-8\r\n\r\n");

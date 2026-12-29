@@ -19,7 +19,7 @@ public class ServerFxApp extends Application {
         Scene scene = new Scene(root, 1120, 740);
         scene.getStylesheets().add(getClass().getResource("server-fx.css").toExternalForm());
 
-        stage.setTitle("Sài Gòn Brew Coffee — Máy Chủ Quản Lý Ca Trực");
+        stage.setTitle("MalzahaCoffe — Máy Chủ Quản Lý Ca Trực");
         stage.setMinWidth(980);
         stage.setMinHeight(640);
         stage.setScene(scene);

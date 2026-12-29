@@ -171,7 +171,7 @@ public class ServerFxController {
         cfg.saveDefault();
         handleRefreshLinks();
         setRunningState(true);
-        appendLog("Đang khởi động Backend Sài Gòn Brew V2 (JavaFX 25 + 3D)...");
+        appendLog("Đang khởi động Backend MalzahaCoffe...");
 
         new Thread(() -> {
             try {

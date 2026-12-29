@@ -14,7 +14,7 @@
             <padding><Insets top="14" right="22" bottom="14" left="22"/></padding>
             <StackPane fx:id="cup3dHost" styleClass="cup-stage" prefWidth="158" prefHeight="128" minWidth="158" minHeight="128"/>
             <VBox spacing="6" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT">
-                <Label text="SÀI GÒN BREW COFFEE" styleClass="hero-kicker"/>
+                <Label text="MALZAHACOFFE" styleClass="hero-kicker"/>
                 <Label text="Máy Chủ Quản Lý Ca Trực" styleClass="hero-title"/>
                 <HBox spacing="10" alignment="CENTER_LEFT">
                     <Label fx:id="lblStatus" text="● CHƯA KHỞI ĐỘNG" styleClass="status-pill, status-idle"/>

@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- ĐỔI TÊN HIỂN THỊ TRÊN TAB & ZALO TẠI 2 DÒNG DƯỚI ĐÂY -->
-  <title>Sài Gòn Brew Coffee — Quản Lý Ca Trực</title>
-  <meta property="og:title" content="Sài Gòn Brew Coffee — Quản Lý Ca Trực">
-  <meta property="og:description" content="Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
+  <title>MalzahaCoffe — Quản Lý Ca Trực</title>
+  <meta property="og:title" content="MalzahaCoffe — Quản Lý Ca Trực">
+  <meta property="og:description" content="MalzahaCoffe — Hệ thống đăng ký, chấm công và điều phối ca trực thời gian thực.">
   <!-- ĐỔI ICON TAB TRÌNH DUYỆT (FAVICON) TẠI DÒNG DƯỚI ĐÂY (hoặc trỏ href="favicon.png") -->
   <link id="appFavicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23241610'/%3E%3Cpath d='M24 14c0 4 4 4 4 8M34 12c0 4 4 4 4 8' stroke='%23F59E0B' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Cpath d='M14 26h30v13a13 13 0 0 1-13 13h-4a13 13 0 0 1-13-13V26z' fill='%23FAF6F0'/%3E%3Cpath d='M44 29h4a6 6 0 0 1 0 12h-4' stroke='%23F59E0B' stroke-width='4' fill='none'/%3E%3Crect x='14' y='26' width='30' height='4' fill='%23D97706'/%3E%3C/svg%3E">
   <style>
@@ -47,31 +47,44 @@
       outline-offset: 2px;
     }
 
-    /* === STAGGERED REVEAL ANIMATIONS (Hiện dần từ dòng 1 tới dòng cuối) === */
+    /* === PRO SAAS ANIMATIONS & STAGGERED REVEAL (Hiện dần từ dòng 1 tới dòng cuối) === */
     @keyframes rowCascadeIn {
-      0% { opacity: 0; transform: translateY(16px) scale(0.985); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: translateY(18px) scale(0.982); filter: blur(2.5px); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
     }
     @keyframes panelEnter {
-      0% { opacity: 0; transform: translateY(10px); }
+      0% { opacity: 0; transform: translateY(14px); }
       100% { opacity: 1; transform: translateY(0); }
     }
     @keyframes modalPop {
-      0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+      0% { opacity: 0; transform: scale(0.93) translateY(16px); }
       100% { opacity: 1; transform: scale(1) translateY(0); }
     }
     @keyframes pulseDot {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.55; }
+      0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      50% { transform: scale(1.22); opacity: 0.85; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    }
+    @keyframes floatAmbient {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.06); }
+    }
+    @keyframes steamRise {
+      0%, 100% { transform: translateY(0); opacity: 0.7; }
+      50% { transform: translateY(-2.5px); opacity: 1; }
+    }
+    @keyframes toastTimer {
+      from { width: 100%; }
+      to { width: 0%; }
     }
     .stagger-item {
       opacity: 0;
-      animation: rowCascadeIn 420ms var(--ease-spring) forwards;
-      animation-delay: calc(min(var(--i, 0), 18) * 48ms);
+      animation: rowCascadeIn 480ms var(--ease-spring) forwards;
+      animation-delay: calc(min(var(--i, 0), 22) * 55ms);
+      will-change: transform, opacity;
     }
-    .panel-enter { animation: panelEnter 280ms ease-out; }
+    .panel-enter { animation: panelEnter 340ms var(--ease-spring); }
     @media (prefers-reduced-motion: reduce) {
-      .stagger-item, .panel-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
+      .stagger-item, .panel-enter { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; }
     }
 
     /* === LOGIN VIEW (2 CỘT: TÁCH CÀ PHÊ 3D KẾ BÊN FORM ĐĂNG NHẬP) === */
@@ -81,8 +94,16 @@
       align-items: center;
       justify-content: center;
       padding: 22px;
-      background: radial-gradient(circle at 22% 25%, #46291B 0%, #1B100B 76%);
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(circle at 22% 25%, #46291B 0%, #160D09 76%);
     }
+    .login-wrap::before, .login-wrap::after {
+      content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+      filter: blur(65px); opacity: 0.35; animation: floatAmbient 9s ease-in-out infinite;
+    }
+    .login-wrap::before { width: 360px; height: 360px; background: #D97706; top: -80px; left: -60px; }
+    .login-wrap::after { width: 420px; height: 420px; background: #15803D; bottom: -110px; right: -80px; animation-delay: -4.5s; }
     .login-card {
       width: 100%;
       max-width: 880px;
@@ -148,14 +169,18 @@
     }
     .field input:focus, .field select:focus { border-color: var(--primary); background: #FFF; }
     .btn {
+      position: relative; overflow: hidden;
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       padding: 9px 14px; border-radius: 10px; border: 1px solid transparent;
       font-weight: 600; font-size: 13px; min-height: 38px;
+      transition: transform .2s var(--ease-spring), box-shadow .2s ease, background .2s ease;
     }
-    .btn-primary { background: var(--primary); color: #FFF; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-accent { background: var(--accent); color: #FFF; }
-    .btn-accent:hover { background: #92400E; }
+    .btn:hover { transform: translateY(-1.5px); }
+    .btn:active { transform: translateY(0) scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #16A34A 0%, #15803D 100%); color: #FFF; box-shadow: 0 4px 14px rgba(21,128,61,0.28); }
+    .btn-primary:hover { background: linear-gradient(135deg, #15803D 0%, #166534 100%); box-shadow: 0 8px 20px rgba(21,128,61,0.38); }
+    .btn-accent { background: linear-gradient(135deg, #D97706 0%, #B45309 100%); color: #FFF; box-shadow: 0 4px 14px rgba(180,83,9,0.25); }
+    .btn-accent:hover { background: #92400E; box-shadow: 0 8px 20px rgba(180,83,9,0.35); }
     .btn-danger { background: var(--danger); color: #FFF; }
     .btn-danger:hover { background: #B91C1C; }
     .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
@@ -182,10 +207,14 @@
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: linear-gradient(135deg, #D97706, #92400E);
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #F59E0B 0%, #B45309 100%);
       display: grid; place-items: center; color: #FFF;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      transition: transform .25s var(--ease-spring);
     }
+    .brand:hover .brand-icon { transform: rotate(-6deg) scale(1.06); }
+    .steam-svg { animation: steamRise 2.2s ease-in-out infinite; }
     .brand h2 { font-size: 16px; font-weight: 700; line-height: 1.2; }
     .brand small { font-size: 11px; color: #D6C3B2; display: block; }
     .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -217,18 +246,30 @@
       font-size: 10px; font-weight: 700; display: none; place-items: center; padding: 0 4px;
     }
 
-    /* === NAV TABS === */
+    /* === NAV TABS WITH GLIDING INDICATOR === */
     .nav-bar {
-      background: var(--surface); border-bottom: 1px solid var(--border);
+      position: relative;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
       padding: 0 22px; display: flex; gap: 4px; overflow-x: auto;
     }
     .nav-tab {
-      padding: 12px 16px; border: none; background: transparent; color: var(--muted);
+      position: relative;
+      padding: 13px 16px; border: none; background: transparent; color: var(--muted);
       font-weight: 600; font-size: 13px; border-bottom: 3px solid transparent;
       white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+      transition: color .2s ease, background .2s ease;
     }
-    .nav-tab:hover { color: var(--espresso); background: var(--surface-soft); }
-    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .nav-tab:hover { color: var(--espresso); background: rgba(244, 237, 227, 0.65); }
+    .nav-tab.active { color: var(--primary); font-weight: 700; }
+    .nav-glider {
+      position: absolute; bottom: 0; left: 0; height: 3px; width: 0;
+      background: linear-gradient(90deg, #16A34A, #15803D);
+      border-radius: 999px 999px 0 0;
+      transition: transform .34s var(--ease-spring), width .34s var(--ease-spring);
+      pointer-events: none;
+    }
     .tab-badge {
       padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
       background: var(--accent-soft); color: #92400E;
@@ -273,8 +314,13 @@
       color: var(--muted); font-weight: 700; font-size: 12px; white-space: nowrap;
       border-bottom: 1px solid var(--border);
     }
-    td { padding: 11px 14px; border-bottom: 1px solid #F1E8DC; vertical-align: middle; }
-    tbody tr:hover { background: #FDF9F3; }
+    td { padding: 12px 14px; border-bottom: 1px solid #F1E8DC; vertical-align: middle; transition: background .18s ease; }
+    tbody tr { transition: transform .18s ease, background .18s ease; }
+    tbody tr:hover { background: #FAF3E8; }
+    .shift-chip {
+      transition: transform .2s var(--ease-spring), box-shadow .2s ease;
+    }
+    .shift-chip:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(36,22,16,0.09); }
 
     /* === SEMANTIC STATUS BADGES === */
     .badge {
@@ -309,7 +355,8 @@
 
     /* === MODAL & DRAWER & TOAST === */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(20, 12, 8, 0.55);
+      position: fixed; inset: 0; background: rgba(20, 12, 8, 0.52);
+      backdrop-filter: blur(7px);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
     }
     .modal-bg.open { display: flex; }
@@ -327,9 +374,14 @@
 
     .toast-wrap { position: fixed; bottom: 18px; right: 18px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
     .toast {
-      background: var(--espresso); color: #FAF6F0; padding: 11px 15px; border-radius: 12px;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.28); font-size: 13px; border-left: 4px solid #22C55E;
-      animation: rowCascadeIn 300ms var(--ease-spring);
+      position: relative; overflow: hidden;
+      background: var(--espresso); color: #FAF6F0; padding: 12px 16px 15px; border-radius: 12px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.32); font-size: 13px; border-left: 4px solid #22C55E;
+      animation: rowCascadeIn 320ms var(--ease-spring);
+    }
+    .toast::after {
+      content: ""; position: absolute; left: 0; bottom: 0; height: 3px;
+      background: rgba(255,255,255,0.35); animation: toastTimer 4.2s linear forwards;
     }
     .toast.err { border-left-color: #EF4444; }
     .pre-box {
@@ -357,7 +409,7 @@
     <!-- CỘT TRÁI: TÁCH CÀ PHÊ 3D TƯƠNG TÁC XOAY 360 ĐỘ -->
     <div class="login-3d-pane">
       <div>
-        <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#F59E0B">SÀI GÒN BREW COFFEE</div>
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#F59E0B">MALZAHACOFFE</div>
         <div style="font-size:17px;font-weight:700;margin-top:4px">Quản Lý Ca Trực</div>
       </div>
       <canvas id="cup3dCanvas" width="320" height="300" aria-label="Mô hình tách cà phê 3D tương tác"></canvas>
@@ -426,10 +478,14 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path class="steam-svg" d="M8 2v2M12 1v3M16 2v2" stroke-linecap="round"/>
+          <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+          <path d="M2 8h16v8a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V8z"/>
+        </svg>
       </div>
       <div>
-        <h2>Sài Gòn Brew Coffee</h2>
+        <h2>MalzahaCoffe</h2>
         <small id="lblEndpointInfo">ws://localhost:8887</small>
       </div>
     </div>
@@ -458,6 +514,7 @@
     <button class="nav-tab" data-tab="regs" onclick="switchTab('regs')">Đơn đăng ký <span id="badgePending" class="tab-badge hidden">0</span></button>
     <button class="nav-tab mgr-only" data-tab="users" onclick="switchTab('users')">Quản lý nhân sự</button>
     <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">Thống kê &amp; Nhật ký</button>
+    <div id="navGlider" class="nav-glider"></div>
   </nav>
 
   <main class="container">
@@ -695,7 +752,7 @@
     <div class="field"><label>Họ và tên</label><input id="mFullName" type="text"></div>
     <div class="grid-2">
       <div class="field"><label>Số điện thoại</label><input id="mPhone" type="text"></div>
-      <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@saigonbrew.vn"></div>
+      <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@malzahacoffe.vn"></div>
     </div>
     <div class="grid-3">
       <div class="field"><label>Vai trò</label>
@@ -956,8 +1013,8 @@ function handleMessage(m) {
     state.data = m.dashboard;
     renderAll();
     if (m.status === 'EVENT' && m.message) {
-      toast(m.message);
-      pushBrowserNotification('Sài Gòn Brew Coffee', m.message);
+      toast(rebrandText(m.message));
+      pushBrowserNotification('MalzahaCoffe', rebrandText(m.message));
     }
     return;
   }
@@ -965,8 +1022,8 @@ function handleMessage(m) {
     mergeDelta(m.dashboard);
     renderAll();
     if (m.message) {
-      toast(m.message);
-      pushBrowserNotification('Sài Gòn Brew Coffee', m.message);
+      toast(rebrandText(m.message));
+      pushBrowserNotification('MalzahaCoffe', rebrandText(m.message));
     }
     return;
   }
@@ -974,7 +1031,7 @@ function handleMessage(m) {
     state.data = m.dashboard;
     renderAll();
   }
-  if (m.message) toast(m.message);
+  if (m.message) toast(rebrandText(m.message));
 }
 
 // Hợp nhất gói Delta gọn nhẹ vào state.data mà không xóa mất các bảng không thay đổi
@@ -1000,6 +1057,7 @@ function enterApp() {
 
   populateDropdowns();
   renderAll();
+  requestAnimationFrame(updateNavGlider);
 }
 
 function returnToLogin() {
@@ -1019,6 +1077,7 @@ function doLogout() {
 function switchTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  updateNavGlider();
   document.querySelectorAll('.tab-panel').forEach(p => {
     const show = p.id === 'tab-' + tab;
     p.classList.toggle('hidden', !show);
@@ -1030,6 +1089,15 @@ function switchTab(tab) {
   });
   renderAll();
 }
+
+function updateNavGlider() {
+  const activeBtn = document.querySelector('.nav-tab.active');
+  const glider = document.getElementById('navGlider');
+  if (!activeBtn || !glider) return;
+  glider.style.width = `${activeBtn.offsetWidth}px`;
+  glider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+}
+window.addEventListener('resize', updateNavGlider);
 
 function refreshData() {
   const size = parseInt(document.getElementById('selPageSize')?.value || '30', 10);
@@ -1087,18 +1155,38 @@ function updateBadges() {
 function renderKpis() {
   const d = state.data;
   const cards = [
-    { label: 'Tổng ca trực', val: d.totalShifts, sub: `${d.openShifts} ca đang mở` },
-    { label: 'Tỷ lệ lấp đầy', val: `${d.fillRatePercent}%`, sub: `${d.totalRegistrations} lượt đăng ký` },
-    { label: 'Chờ duyệt / Đổi ca', val: `${d.pendingRegistrations} / ${d.openSwaps}`, sub: 'Xử lý realtime' },
-    { label: 'Đang trong ca (Check-in)', val: d.activeCheckIns, sub: `${(d.attendances||[]).length} bản ghi công` },
-    { label: 'Thiết bị Online', val: d.onlineClients, sub: 'Đang kết nối' }
+    { label: 'Tổng ca trực', num: d.totalShifts, suffix: '', sub: `${d.openShifts} ca đang mở` },
+    { label: 'Tỷ lệ lấp đầy', num: d.fillRatePercent, suffix: '%', isFloat: true, sub: `${d.totalRegistrations} lượt đăng ký` },
+    { label: 'Chờ duyệt / Đổi ca', raw: `${d.pendingRegistrations} / ${d.openSwaps}`, sub: 'Xử lý realtime' },
+    { label: 'Đang trong ca (Check-in)', num: d.activeCheckIns, suffix: '', sub: `${(d.attendances||[]).length} bản ghi công` },
+    { label: 'Thiết bị Online', num: d.onlineClients, suffix: '', sub: 'Đang kết nối' }
   ];
-  document.getElementById('kpiGrid').innerHTML = cards.map((c, idx) => `
+  const grid = document.getElementById('kpiGrid');
+  grid.innerHTML = cards.map((c, idx) => `
     <div class="kpi-card stagger-item" style="--i:${idx}">
       <div class="kpi-label">${c.label}</div>
-      <div class="kpi-val">${c.val}</div>
+      <div class="kpi-val" data-num="${c.num ?? ''}" data-suffix="${c.suffix || ''}" data-float="${c.isFloat ? '1' : '0'}">${c.raw ?? 0}</div>
       <div class="kpi-sub">${c.sub}</div>
     </div>`).join('');
+
+  // Hiệu ứng đếm số mượt (Count-Up) chuẩn Dashboard chuyên nghiệp
+  grid.querySelectorAll('.kpi-val[data-num]').forEach(el => {
+    const rawAttr = el.getAttribute('data-num');
+    if (rawAttr === '') return;
+    const target = parseFloat(rawAttr) || 0;
+    const suffix = el.getAttribute('data-suffix') || '';
+    const isFloat = el.getAttribute('data-float') === '1';
+    const start = performance.now();
+    const dur = 520;
+    function tick(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const cur = target * ease;
+      el.textContent = (isFloat ? (Math.round(cur * 10) / 10) : Math.round(cur)) + suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  });
 }
 
 function renderShifts() {
@@ -1444,7 +1532,7 @@ function exportAttendanceCsv() {
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `BangCong_SaigonBrew_${new Date().toISOString().slice(0,10)}.csv`;
+  a.download = `BangCong_MalzahaCoffe_${new Date().toISOString().slice(0,10)}.csv`;
   a.click();
   toast('Đã xuất file bảng công CSV cho Excel!');
 }
@@ -1457,7 +1545,16 @@ function openModal(id) {
   document.getElementById(id).classList.add('open');
 }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function rebrandText(s) {
+  return String(s ?? '')
+    .replace(/Sài Gòn Brew Coffee/gi, 'MalzahaCoffe')
+    .replace(/Sài Gòn Brew/gi, 'MalzahaCoffe')
+    .replace(/Saigon Brew Coffee/gi, 'MalzahaCoffe')
+    .replace(/Saigon Brew/gi, 'MalzahaCoffe');
+}
+function esc(s) {
+  return rebrandText(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
 function fmtVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
 function statusVi(st) {
   return ({ OPEN:'Đang mở', FULL:'Đã đủ', CLOSED:'Đã đóng', PENDING:'Chờ duyệt', APPROVED:'Đã duyệt',

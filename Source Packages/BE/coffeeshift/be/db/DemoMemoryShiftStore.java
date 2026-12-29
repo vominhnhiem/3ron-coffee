@@ -66,9 +66,9 @@ public class DemoMemoryShiftStore implements ShiftStore {
 
     // Khởi tạo dữ liệu mẫu đồng nhất 100% với script CoffeeShiftDB_3NF.sql
     private void seedCoffeeShopData() {
-        branches.add(new OptionItem(1, "Sài Gòn Brew - Quận 1"));
-        branches.add(new OptionItem(2, "Sài Gòn Brew - Quận 3"));
-        branches.add(new OptionItem(3, "Sài Gòn Brew - Thủ Đức"));
+        branches.add(new OptionItem(1, "MalzahaCoffe - Quận 1"));
+        branches.add(new OptionItem(2, "MalzahaCoffe - Quận 3"));
+        branches.add(new OptionItem(3, "MalzahaCoffe - Thủ Đức"));
 
         positions.add(new OptionItem(1, "Pha chế"));
         positions.add(new OptionItem(2, "Thu ngân"));
@@ -79,13 +79,13 @@ public class DemoMemoryShiftStore implements ShiftStore {
 
         String h = DbConfig.sha256("123456");
         addUser(new User(1, "lanhdao", "Nguyễn Minh Tuấn", "0901000001", "LANH_DAO", "Lãnh đạo chuỗi", null, "Toàn chuỗi", null, "-"), h);
-        addUser(new User(2, "quanly1", "Trần Thị Mai Anh", "0901000002", "QUAN_LY", "Quản lý chi nhánh", 1, "Sài Gòn Brew - Quận 1", null, "-"), h);
-        addUser(new User(3, "quanly2", "Lê Hoàng Nam", "0901000003", "QUAN_LY", "Quản lý chi nhánh", 2, "Sài Gòn Brew - Quận 3", null, "-"), h);
-        addUser(new User(4, "nv_an", "Phạm Văn An", "0902000001", "NHAN_VIEN", "Nhân viên", 1, "Sài Gòn Brew - Quận 1", 1, "Pha chế"), h);
-        addUser(new User(5, "nv_binh", "Võ Thị Thanh Bình", "0902000002", "NHAN_VIEN", "Nhân viên", 1, "Sài Gòn Brew - Quận 1", 2, "Thu ngân"), h);
-        addUser(new User(6, "nv_cuong", "Đỗ Quốc Cường", "0902000003", "NHAN_VIEN", "Nhân viên", 2, "Sài Gòn Brew - Quận 3", 3, "Phục vụ"), h);
-        addUser(new User(7, "nv_dung", "Huỳnh Mỹ Dung", "0902000004", "NHAN_VIEN", "Nhân viên", 3, "Sài Gòn Brew - Thủ Đức", 1, "Pha chế"), h);
-        addUser(new User(8, "quanly3", "Ngô Thị Thanh Thảo", "0901000004", "QUAN_LY", "Quản lý chi nhánh", 3, "Sài Gòn Brew - Thủ Đức", null, "-"), h);
+        addUser(new User(2, "quanly1", "Trần Thị Mai Anh", "0901000002", "QUAN_LY", "Quản lý chi nhánh", 1, "MalzahaCoffe - Quận 1", null, "-"), h);
+        addUser(new User(3, "quanly2", "Lê Hoàng Nam", "0901000003", "QUAN_LY", "Quản lý chi nhánh", 2, "MalzahaCoffe - Quận 3", null, "-"), h);
+        addUser(new User(4, "nv_an", "Phạm Văn An", "0902000001", "NHAN_VIEN", "Nhân viên", 1, "MalzahaCoffe - Quận 1", 1, "Pha chế"), h);
+        addUser(new User(5, "nv_binh", "Võ Thị Thanh Bình", "0902000002", "NHAN_VIEN", "Nhân viên", 1, "MalzahaCoffe - Quận 1", 2, "Thu ngân"), h);
+        addUser(new User(6, "nv_cuong", "Đỗ Quốc Cường", "0902000003", "NHAN_VIEN", "Nhân viên", 2, "MalzahaCoffe - Quận 3", 3, "Phục vụ"), h);
+        addUser(new User(7, "nv_dung", "Huỳnh Mỹ Dung", "0902000004", "NHAN_VIEN", "Nhân viên", 3, "MalzahaCoffe - Thủ Đức", 1, "Pha chế"), h);
+        addUser(new User(8, "quanly3", "Ngô Thị Thanh Thảo", "0901000004", "QUAN_LY", "Quản lý chi nhánh", 3, "MalzahaCoffe - Thủ Đức", null, "-"), h);
 
         addShift(1, 1, "2026-12-25", "Ca Sáng - Pha chế Q1", "07:00", "12:00", 2, "OPEN", "Trần Thị Mai Anh");
         addShift(1, 2, "2026-12-25", "Ca Sáng - Thu ngân Q1", "07:00", "12:00", 1, "FULL", "Trần Thị Mai Anh");
@@ -116,7 +116,7 @@ public class DemoMemoryShiftStore implements ShiftStore {
         att.registrationId = 1;
         att.shiftId = 1;
         att.shiftName = "Ca Sáng - Pha chế Q1";
-        att.branchName = "Sài Gòn Brew - Quận 1";
+        att.branchName = "MalzahaCoffe - Quận 1";
         att.positionName = "Pha chế";
         att.shiftDate = "2026-12-25";
         att.startTime = "07:00";

@@ -255,8 +255,10 @@ public class SqlServerShiftStore implements ShiftStore {
                 + "Title NVARCHAR(120) NOT NULL, "
                 + "Body NVARCHAR(300) NOT NULL, "
                 + "IsRead BIT NOT NULL DEFAULT 0, "
-                + "CreatedAt DATETIME2(0) NOT NULL DEFAULT SYSDATETIME())"
+                + "CreatedAt DATETIME2(0) NOT NULL DEFAULT SYSDATETIME())",
+            "UPDATE dbo.Branches SET BranchName = REPLACE(BranchName, N'Sài Gòn Brew', N'MalzahaCoffe') WHERE BranchName LIKE N'%Sài Gòn Brew%'"
         };
+        cachedBranches = null;
         try (Statement st = conn.createStatement()) {
             for (String ddl : ddls) {
                 st.execute(ddl);
