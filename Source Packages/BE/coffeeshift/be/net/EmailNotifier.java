@@ -74,10 +74,11 @@ public class EmailNotifier {
                 tls.startHandshake();
                 BufferedReader tin = new BufferedReader(new InputStreamReader(tls.getInputStream(), StandardCharsets.UTF_8));
                 BufferedWriter tout = new BufferedWriter(new OutputStreamWriter(tls.getOutputStream(), StandardCharsets.UTF_8));
-                cmd(tout, tin, "EHLO saigonbrew.local", "250");
+                cmd(tout, tin, "EHLO baron-coffee.local", "250");
                 cmd(tout, tin, "AUTH LOGIN", "334");
                 cmd(tout, tin, Base64.getEncoder().encodeToString(config.smtpUser.getBytes(StandardCharsets.UTF_8)), "334");
-                cmd(tout, tin, Base64.getEncoder().encodeToString(config.smtpPassword.getBytes(StandardCharsets.UTF_8)), "235");
+                String cleanPass = config.smtpPassword.replaceAll("\\s+", "");
+                cmd(tout, tin, Base64.getEncoder().encodeToString(cleanPass.getBytes(StandardCharsets.UTF_8)), "235");
                 String from = (config.smtpFrom != null && !config.smtpFrom.isBlank()) ? config.smtpFrom : config.smtpUser;
                 cmd(tout, tin, "MAIL FROM:<" + from + ">", "250");
                 cmd(tout, tin, "RCPT TO:<" + to + ">", "250");

@@ -85,6 +85,11 @@ public interface ShiftStore {
 
     String markNotificationsRead(User actor) throws Exception;
 
+    // Tra cứu email của nhân viên theo mã đơn đăng ký (phục vụ gửi email SMTP tự động khi duyệt/từ chối ca)
+    default String findEmailByRegistrationId(int registrationId) throws Exception {
+        return null;
+    }
+
     // Đóng kết nối CSDL khi dừng Server để giải phóng tài nguyên
     default void close() {
     }

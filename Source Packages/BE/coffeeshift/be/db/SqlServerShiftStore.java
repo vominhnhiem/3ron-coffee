@@ -2300,6 +2300,19 @@ public class SqlServerShiftStore implements ShiftStore {
 
     // Đánh dấu toàn bộ thông báo của người dùng hiện tại là đã đọc
     @Override
+    public String findEmailByRegistrationId(int registrationId) throws Exception {
+        String sql = "SELECT u.Email FROM dbo.ShiftRegistrations r JOIN dbo.Users u ON r.UserId = u.UserId WHERE r.RegistrationId = ?";
+        return runRead(conn -> {
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setInt(1, registrationId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getString(1) : null;
+                }
+            }
+        });
+    }
+
+    @Override
     public String markNotificationsRead(User actor) throws Exception {
         return runTransaction(conn -> {
             try (PreparedStatement ps = conn.prepareStatement(

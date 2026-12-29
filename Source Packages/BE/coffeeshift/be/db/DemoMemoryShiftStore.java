@@ -1037,6 +1037,14 @@ public class DemoMemoryShiftStore implements ShiftStore {
 
     // Đánh dấu toàn bộ thông báo của người dùng hiện tại là đã đọc
     @Override
+    public synchronized String findEmailByRegistrationId(int registrationId) {
+        Registration r = findReg(registrationId);
+        if (r == null) return null;
+        User u = findUser(r.userId);
+        return u == null ? null : u.email;
+    }
+
+    @Override
     public synchronized String markNotificationsRead(User actor) {
         int count = 0;
         for (NotificationItem n : notifications) {

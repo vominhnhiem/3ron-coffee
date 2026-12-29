@@ -358,7 +358,9 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     conn.send(WsMessage.response("REVIEW_REGISTRATION", "OK", msg).toJson());
                     log("[REVIEW] " + msg);
                     broadcastDeltaSync("REGISTRATIONS", "[Xác nhận ca] " + msg, null);
-                    notifyEmailIfAvailable(req.email, "baron-coffee - Kết quả duyệt ca", msg);
+                    // Tự tra Email của nhân viên từ CSDL thay vì phụ thuộc Web gửi lên
+                    String targetEmail = (req.email != null && !req.email.isBlank()) ? req.email : store.findEmailByRegistrationId(req.registrationId);
+                    notifyEmailIfAvailable(targetEmail, "baron-coffee - Kết quả duyệt ca", msg);
                     break;
                 }
                 case "SUGGEST_OPTIMAL_SHIFTS": {
