@@ -1317,7 +1317,34 @@ function mergeDelta(delta) {
   });
 }
 
-// Chuyển từ màn hình đăng nhập vào giao diện Dashboard theo đúng vai trò
+// Xóa sạch toàn bộ dữ liệu DOM & bộ lọc của phiên trước để không bao giờ lộ thông tin giữa các tài khoản
+function clearSensitiveUiState() {
+  state.data = null;
+  state.activeTab = 'shifts';
+  state.page = 1;
+
+  // Đóng toàn bộ modal đang mở (nếu có)
+  document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+
+  // Xóa sạch dữ liệu trong mọi bảng/danh sách của tài khoản cũ
+  ['kpiGrid', 'tbShifts', 'weekGrid', 'tbQuickCheck', 'tbAttendance', 'tbSwaps', 'tbRegs',
+   'tbUsers', 'workloadBars', 'tbHistory', 'notifList'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '';
+  });
+
+  // Đưa bộ lọc tìm kiếm / chi nhánh / trạng thái về mặc định
+  ['fltSearch', 'fltStatus', 'fltBranch', 'globalBranch'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  // Đưa thanh tab và panel về đúng tab đầu tiên (Ca trực)
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'shifts'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-shifts'));
+}
+
+// Chuyển từ màn hình đăng nhập vào giao diện Dashboard theo đúng vai trò (luôn reset về tab Ca trực)
 function enterApp() {
   document.getElementById('loginView').style.display = 'none';
   document.getElementById('appShell').style.display = 'flex';
@@ -1331,8 +1358,19 @@ function enterApp() {
   document.querySelectorAll('.staff-only').forEach(el => el.classList.toggle('hidden', !isStaff));
   document.querySelectorAll('.leader-only').forEach(el => el.classList.toggle('hidden', !isLeader));
 
+  // Luôn dọn sạch bảng của phiên trước và ép mở đúng tab đầu tiên 'shifts'
+  document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+  const tbUsers = document.getElementById('tbUsers');
+  if (isStaff && tbUsers) tbUsers.innerHTML = '';
+  ['fltSearch', 'fltStatus', 'fltBranch', 'globalBranch'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  state.activeTab = 'shifts';
+  state.page = 1;
+
   populateDropdowns();
-  renderAll();
+  switchTab('shifts', true);
   requestAnimationFrame(updateNavGlider);
   if (window.Baron3D) window.Baron3D.playEntrance();
 }
@@ -1340,11 +1378,12 @@ function enterApp() {
 // Quay về màn hình đăng nhập khi đăng xuất hoặc bị đẩy phiên
 function returnToLogin() {
   state.user = null;
+  clearSensitiveUiState();
   document.getElementById('appShell').style.display = 'none';
   document.getElementById('loginView').style.display = 'flex';
 }
 
-// Đăng xuất chủ động, xóa token JWT và đóng WebSocket
+// Đăng xuất chủ động, xóa token JWT, xóa sạch DOM và đóng WebSocket
 function doLogout() {
   state.manualLogout = true;
   localStorage.removeItem('sb_jwt_token');
@@ -1353,8 +1392,11 @@ function doLogout() {
   returnToLogin();
 }
 
-// Chuyển đổi giữa 7 tab chức năng kèm hiệu ứng trượt thanh gạch chân và Baron bước đi (Walk)
-function switchTab(tab) {
+// Chuyển đổi giữa 7 tab chức năng (chặn cứng tài khoản Nhân viên vào tab Quản lý nhân sự)
+function switchTab(tab, skipWalk) {
+  if (state.user && state.user.roleCode === 'NHAN_VIEN' && tab === 'users') {
+    tab = 'shifts';
+  }
   const changed = state.activeTab !== tab;
   state.activeTab = tab;
   document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -1369,7 +1411,7 @@ function switchTab(tab) {
     }
   });
   renderAll();
-  if (changed && window.Baron3D) window.Baron3D.playWalkThenDance();
+  if (!skipWalk && changed && window.Baron3D) window.Baron3D.playWalkThenDance();
 }
 
 // Tính vị trí và độ rộng để trượt thanh xanh dưới tab đang chọn
