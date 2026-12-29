@@ -65,8 +65,19 @@ public class WebPortalHttpServer {
         sendBytes(ex, 200, "application/json; charset=UTF-8", "{\"status\":\"OK\"}".getBytes(StandardCharsets.UTF_8));
     }
 
-    // Phục vụ file WebClient/index.html
+    // Phục vụ file WebClient/index.html và ảnh tĩnh (.png) cùng thư mục (chống path traversal)
     private void handleIndex(HttpExchange ex) throws IOException {
+        String reqPath = ex.getRequestURI().getPath();
+        if (reqPath != null && reqPath.endsWith(".png") && !reqPath.contains("..")) {
+            String fileName = new File(reqPath).getName();
+            File asset = new File(webRoot, fileName);
+            if (asset.exists() && asset.isFile()) {
+                sendBytes(ex, 200, "image/png", Files.readAllBytes(asset.toPath()));
+                return;
+            }
+            sendBytes(ex, 404, "text/plain; charset=UTF-8", "Not found".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
         File indexFile = new File(webRoot, "index.html");
         if (!indexFile.exists()) {
             String msg = "Khong tim thay WebClient/index.html tai: " + indexFile.getAbsolutePath();
