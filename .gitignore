@@ -3,3 +3,5 @@ dist/
 nbproject/private/
 db.properties
 *.log
+graphify-out/
+server_keystore.p12

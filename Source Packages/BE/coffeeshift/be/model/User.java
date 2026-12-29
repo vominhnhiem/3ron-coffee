@@ -6,12 +6,14 @@ public class User {
     public String username;
     public String fullName;
     public String phone;
+    public String email;
     public String roleCode;     // NHAN_VIEN, QUAN_LY, LANH_DAO
     public String roleName;
     public Integer branchId;    // null nếu là Lãnh đạo toàn chuỗi
     public String branchName;
     public Integer positionId;  // vị trí chính của nhân viên (Pha chế / Thu ngân / Phục vụ)
     public String positionName;
+    public boolean active = true;
 
     public User() {}
 
@@ -28,5 +30,6 @@ public class User {
         this.branchName = branchName;
         this.positionId = positionId;
         this.positionName = positionName;
+        this.active = true;
     }
 }

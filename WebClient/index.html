@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sài Gòn Brew Coffee — Quản Lý Ca Trực</title>
+  <style>
+    :root {
+      --bg: #FAF6F0;
+      --surface: #FFFFFF;
+      --surface-soft: #F4EDE3;
+      --espresso: #241610;
+      --espresso-2: #382218;
+      --primary: #15803D;
+      --primary-hover: #166534;
+      --accent: #B45309;
+      --accent-soft: #FEF3C7;
+      --danger: #DC2626;
+      --danger-soft: #FEE2E2;
+      --info: #1D4ED8;
+      --info-soft: #DBEAFE;
+      --text: #1F1712;
+      --muted: #5F5147;
+      --border: #E5D9CA;
+      --radius: 14px;
+      --shadow: 0 8px 24px rgba(36, 22, 16, 0.08);
+      --ease-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: 14px; }
+    button { cursor: pointer; transition: transform .16s ease, background .18s ease, box-shadow .18s ease; }
+    button:active { transform: scale(0.97); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* === STAGGERED REVEAL ANIMATIONS (Hiện dần từ dòng 1 tới dòng cuối) === */
+    @keyframes rowCascadeIn {
+      0% { opacity: 0; transform: translateY(16px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes panelEnter {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+    .stagger-item {
+      opacity: 0;
+      animation: rowCascadeIn 420ms var(--ease-spring) forwards;
+      animation-delay: calc(min(var(--i, 0), 18) * 48ms);
+    }
+    .panel-enter { animation: panelEnter 280ms ease-out; }
+    @media (prefers-reduced-motion: reduce) {
+      .stagger-item, .panel-enter { animation: none !important; opacity: 1 !important; transform: none !important; }
+    }
+
+    /* === LOGIN VIEW === */
+    .login-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 20% 20%, #3E251A 0%, #1F120D 75%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 470px;
+      background: var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      animation: modalPop 420ms var(--ease-spring);
+    }
+    .login-hero {
+      background: linear-gradient(135deg, var(--espresso) 0%, #4A2B1D 100%);
+      color: #FAF6F0;
+      padding: 24px 26px 20px;
+    }
+    .login-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      font-size: 11px; font-weight: 600; letter-spacing: .4px;
+      margin-bottom: 10px;
+    }
+    .login-hero h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .login-hero p { font-size: 13px; color: #D9C6B4; }
+    .login-body { padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 10px; background: #FFFDFB; color: var(--text);
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary); background: #FFF; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px; border-radius: 10px; border: 1px solid transparent;
+      font-weight: 600; font-size: 13px; min-height: 38px;
+    }
+    .btn-primary { background: var(--primary); color: #FFF; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #FFF; }
+    .btn-accent:hover { background: #92400E; }
+    .btn-danger { background: var(--danger); color: #FFF; }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-soft); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; min-height: 30px; border-radius: 8px; }
+    .quick-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--espresso); font-size: 12px; font-weight: 600;
+    }
+    .pill:hover { background: #EADBC8; }
+    .err-box {
+      padding: 9px 12px; border-radius: 10px; background: var(--danger-soft);
+      color: #991B1B; font-size: 13px; font-weight: 500; display: none;
+    }
+
+    /* === MAIN APP LAYOUT === */
+    .app-shell { display: none; min-height: 100vh; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--espresso); color: #FAF6F0;
+      padding: 12px 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, #D97706, #92400E);
+      display: grid; place-items: center; color: #FFF;
+    }
+    .brand h2 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .brand small { font-size: 11px; color: #D6C3B2; display: block; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .conn-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(255,255,255,0.1);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; animation: pulseDot 1.8s infinite; }
+    .dot.off { background: #EF4444; animation: none; }
+    .user-chip {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.08);
+      font-size: 12px;
+    }
+    .role-tag {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #D97706; color: #FFF;
+    }
+    .icon-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.07);
+      color: #FAF6F0; display: grid; place-items: center;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.16); }
+    .badge-count {
+      position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px;
+      border-radius: 999px; background: var(--danger); color: #FFF;
+      font-size: 10px; font-weight: 700; display: none; place-items: center; padding: 0 4px;
+    }
+
+    /* === NAV TABS === */
+    .nav-bar {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 0 22px; display: flex; gap: 4px; overflow-x: auto;
+    }
+    .nav-tab {
+      padding: 12px 16px; border: none; background: transparent; color: var(--muted);
+      font-weight: 600; font-size: 13px; border-bottom: 3px solid transparent;
+      white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+    }
+    .nav-tab:hover { color: var(--espresso); background: var(--surface-soft); }
+    .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .tab-badge {
+      padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--accent-soft); color: #92400E;
+    }
+
+    /* === MAIN CONTENT & KPI === */
+    .container { max-width: 1360px; width: 100%; margin: 0 auto; padding: 20px 22px 40px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(36,22,16,0.12); }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 800; color: var(--espresso); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--primary); font-weight: 600; margin-top: 2px; }
+
+    /* === CARD & TABLE === */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px;
+    }
+    .card-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: #FFFDF9;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--espresso); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar input, .toolbar select {
+      padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px;
+      background: #FFF; font-size: 13px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left; padding: 11px 14px; background: var(--surface-soft);
+      color: var(--muted); font-weight: 700; font-size: 12px; white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 11px 14px; border-bottom: 1px solid #F1E8DC; vertical-align: middle; }
+    tbody tr:hover { background: #FDF9F3; }
+
+    /* === SEMANTIC STATUS BADGES === */
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .b-open, .b-approved, .b-completed { background: #DCFCE7; color: #166534; }
+    .b-pending, .b-checked_in, .b-accepted { background: #FEF3C7; color: #92400E; }
+    .b-full, .b-info { background: #DBEAFE; color: #1E40AF; }
+    .b-closed, .b-rejected, .b-cancelled { background: #FEE2E2; color: #991B1B; }
+
+    /* === WEEKLY CALENDAR === */
+    .week-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px; padding: 16px;
+    }
+    .day-col {
+      background: #FFFDFB; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .day-title { font-weight: 700; font-size: 13px; color: var(--espresso); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    .shift-chip {
+      padding: 8px 10px; border-radius: 10px; background: var(--surface-soft);
+      border-left: 4px solid var(--primary); margin-bottom: 8px; font-size: 12px;
+    }
+    .shift-chip.full { border-left-color: var(--info); }
+    .shift-chip.closed { border-left-color: var(--danger); opacity: .72; }
+
+    /* === BAR CHART === */
+    .bar-row { display: grid; grid-template-columns: 180px 1fr 120px; gap: 12px; align-items: center; padding: 8px 18px; border-bottom: 1px solid #F3ECE2; }
+    .bar-track { height: 12px; border-radius: 999px; background: #EFE6DA; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), #22C55E); transition: width .6s var(--ease-spring); }
+
+    /* === MODAL & DRAWER & TOAST === */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(20, 12, 8, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; background: var(--surface); border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.35); overflow: hidden;
+      animation: modalPop 280ms var(--ease-spring);
+    }
+    .modal-head {
+      padding: 16px 20px; background: var(--espresso); color: #FAF6F0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; max-height: 75vh; overflow-y: auto; }
+    .modal-foot { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast-wrap { position: fixed; bottom: 18px; right: 18px; z-index: 80; display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
+    .toast {
+      background: var(--espresso); color: #FAF6F0; padding: 11px 15px; border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28); font-size: 13px; border-left: 4px solid #22C55E;
+      animation: rowCascadeIn 300ms var(--ease-spring);
+    }
+    .toast.err { border-left-color: #EF4444; }
+    .pre-box {
+      white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12.5px;
+      background: #1C1917; color: #F5F5F4; padding: 14px; border-radius: 10px; max-height: 360px; overflow-y: auto;
+    }
+    .pager { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; background: #FFFDF9; border-top: 1px solid var(--border); font-size: 13px; }
+    .hidden { display: none !important; }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; gap: 4px; }
+      .topbar { padding: 10px 14px; }
+      .container { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- === MÀN HÌNH ĐĂNG NHẬP === -->
+<div id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="login-hero">
+      <div class="login-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+        SÀI GÒN BREW COFFEE
+      </div>
+      <h1>Đăng Nhập Ca Trực</h1>
+      <p>Hệ thống quản lý lịch làm việc chuỗi quán cà phê</p>
+    </div>
+    <div class="login-body">
+      <div id="loginErr" class="err-box"></div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="inpHost">IP / Domain Máy chủ</label>
+          <input id="inpHost" type="text" value="localhost" placeholder="localhost, 192.168.x.x hoặc caffefe.onrender.com">
+        </div>
+        <div class="field">
+          <label for="inpPort">Cổng WS (trống = 443)</label>
+          <input id="inpPort" type="text" value="8887" placeholder="8887 hoặc để trống">
+        </div>
+        <div class="field">
+          <label for="inpProto">Giao thức</label>
+          <select id="inpProto">
+            <option value="ws">ws://</option>
+            <option value="wss">wss:// (TLS)</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="inpUser">Tên đăng nhập</label>
+          <input id="inpUser" type="text" value="nv_an" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="inpPass">Mật khẩu</label>
+          <input id="inpPass" type="password" value="123456" autocomplete="current-password">
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600">Chọn nhanh tài khoản mẫu (mật khẩu: 123456):</div>
+        <div class="quick-pills">
+          <button type="button" class="pill" onclick="fillDemo('nv_an')">Nhân viên (Q1)</button>
+          <button type="button" class="pill" onclick="fillDemo('nv_binh')">Thu ngân (Q1)</button>
+          <button type="button" class="pill" onclick="fillDemo('quanly1')">Quản lý Q1</button>
+          <button type="button" class="pill" onclick="fillDemo('lanhdao')">Lãnh đạo chuỗi</button>
+        </div>
+      </div>
+      <button id="btnLogin" class="btn btn-primary" style="width:100%;height:42px;font-size:14px" onclick="doLogin()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Kết nối &amp; Đăng nhập
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- === GIAO DIỆN CHÍNH === -->
+<div id="appShell" class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg>
+      </div>
+      <div>
+        <h2>Sài Gòn Brew Coffee</h2>
+        <small id="lblEndpointInfo">ws://localhost:8887</small>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="conn-pill"><span id="connDot" class="dot"></span><span id="connText">Đã kết nối</span></div>
+      <div class="user-chip">
+        <strong id="lblUserName">-</strong>
+        <span id="lblUserRole" class="role-tag">-</span>
+      </div>
+      <button class="icon-btn" title="Thông báo" aria-label="Thông báo" onclick="openNotifModal()">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span id="notifBadge" class="badge-count">0</span>
+      </button>
+      <button class="icon-btn" title="Đổi mật khẩu" aria-label="Đổi mật khẩu" onclick="openModal('passModal')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+      <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.1);color:#FFF;border-color:rgba(255,255,255,0.2)" onclick="doLogout()">Đăng xuất</button>
+    </div>
+  </header>
+
+  <nav class="nav-bar" id="navBar">
+    <button class="nav-tab active" data-tab="shifts" onclick="switchTab('shifts')">Ca trực</button>
+    <button class="nav-tab" data-tab="calendar" onclick="switchTab('calendar')">Lịch tuần</button>
+    <button class="nav-tab" data-tab="attendance" onclick="switchTab('attendance')">Chấm công &amp; Lương</button>
+    <button class="nav-tab" data-tab="swaps" onclick="switchTab('swaps')">Đổi / Nhượng ca <span id="badgeSwaps" class="tab-badge hidden">0</span></button>
+    <button class="nav-tab" data-tab="regs" onclick="switchTab('regs')">Đơn đăng ký <span id="badgePending" class="tab-badge hidden">0</span></button>
+    <button class="nav-tab mgr-only" data-tab="users" onclick="switchTab('users')">Quản lý nhân sự</button>
+    <button class="nav-tab" data-tab="stats" onclick="switchTab('stats')">Thống kê &amp; Nhật ký</button>
+  </nav>
+
+  <main class="container">
+    <!-- KPI CARDS -->
+    <section id="kpiGrid" class="kpi-grid"></section>
+
+    <!-- TAB 1: CA TRỰC -->
+    <section id="tab-shifts" class="tab-panel panel-enter">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Danh sách Ca trực</div>
+          <div class="toolbar">
+            <input id="fltSearch" type="text" placeholder="Tìm tên ca, vị trí..." oninput="renderShifts()">
+            <select id="fltBranch" onchange="renderShifts()"><option value="">Tất cả chi nhánh</option></select>
+            <select id="fltStatus" onchange="renderShifts()">
+              <option value="">Mọi trạng thái</option>
+              <option value="OPEN">Đang mở (OPEN)</option>
+              <option value="FULL">Đã đủ (FULL)</option>
+              <option value="CLOSED">Đã đóng (CLOSED)</option>
+            </select>
+            <button class="btn btn-outline btn-sm staff-only" onclick="send({action:'SUGGEST_OPTIMAL_SHIFTS'})">Gợi ý ca tối ưu</button>
+            <button class="btn btn-outline btn-sm mgr-only" onclick="send({action:'AUTO_BALANCE_PREVIEW'})">Phân tích cân bằng</button>
+            <button class="btn btn-accent btn-sm mgr-only" onclick="doAutoAssign()">Tự động xếp ca</button>
+            <button class="btn btn-outline btn-sm mgr-only" onclick="openModal('cloneModal')">Nhân bản tuần</button>
+            <button class="btn btn-primary btn-sm mgr-only" onclick="openShiftModal(null)">+ Tạo ca mới</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Tên ca trực</th><th>Chi nhánh</th><th>Vị trí / Lương</th>
+                <th>Ngày &amp; Giờ</th><th>Nhân sự</th><th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbShifts"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LỊCH TUẦN -->
+    <section id="tab-calendar" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Lịch làm việc theo Ngày / Tuần</div>
+          <div class="toolbar">
+            <button class="btn btn-outline btn-sm mgr-only" onclick="openModal('cloneModal')">Nhân bản lịch tuần (+7 ngày)</button>
+            <button class="btn btn-outline btn-sm" onclick="refreshData()">Làm mới</button>
+          </div>
+        </div>
+        <div id="weekGrid" class="week-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CHẤM CÔNG & BẢNG CÔNG -->
+    <section id="tab-attendance" class="tab-panel hidden">
+      <div class="card staff-only">
+        <div class="card-head">
+          <div class="card-title">Chấm công nhanh ca đã được duyệt của bạn</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ca trực</th><th>Ngày &amp; Giờ</th><th>Trạng thái chấm công</th><th>Thao tác</th></tr></thead>
+            <tbody id="tbQuickCheck"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Bảng Chấm Công &amp; Ước Tính Lương</div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm" onclick="exportAttendanceCsv()">Xuất bảng công Excel (.CSV)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nhân viên</th><th>Ca trực &amp; Chi nhánh</th><th>Ngày</th>
+                <th>Check-in</th><th>Check-out</th><th>Đi trễ</th><th>Giờ công</th><th>Ước tính lương</th><th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="tbAttendance"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ĐỔI / NHƯỢNG CA -->
+    <section id="tab-swaps" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Đổi / Nhượng ca</div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm staff-only" onclick="openSwapModal()">+ Tạo yêu cầu nhượng ca</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Ca trực</th><th>Ngày &amp; Giờ</th><th>Người nhượng</th>
+                <th>Người nhận</th><th>Lý do</th><th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbSwaps"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ĐƠN ĐĂNG KÝ -->
+    <section id="tab-regs" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Quản lý &amp; Phê duyệt Đơn Đăng Ký Ca</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Nhân viên</th><th>Ca trực &amp; Chi nhánh</th><th>Ngày &amp; Giờ</th>
+                <th>Ghi chú</th><th>Trạng thái</th><th>Người duyệt</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbRegs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: QUẢN LÝ NHÂN SỰ -->
+    <section id="tab-users" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Danh sách Tài khoản &amp; Phân quyền Nhân sự</div>
+          <div class="toolbar">
+            <button class="btn btn-primary btn-sm" onclick="openUserModal(null)">+ Thêm nhân viên</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>Vai trò</th>
+                <th>Chi nhánh / Vị trí</th><th>SĐT &amp; Email</th><th>Trạng thái</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbUsers"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: THỐNG KÊ & NHẬT KÝ PHÂN TRANG -->
+    <section id="tab-stats" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Phân bổ Khối lượng Giờ làm theo Nhân viên</div></div>
+        <div id="workloadBars" style="padding:8px 0"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Nhật ký hoạt động</div>
+          <div class="toolbar">
+            <select id="selPageSize" onchange="loadHistoryPage(1)">
+              <option value="15">15 dòng / trang</option>
+              <option value="30" selected>30 dòng / trang</option>
+              <option value="50">50 dòng / trang</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Thời gian</th><th>Người thực hiện</th><th>Hành động</th><th>Ca trực</th><th>Chi tiết</th></tr></thead>
+            <tbody id="tbHistory"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <span id="lblPagerInfo">Trang 1</span>
+          <div class="toolbar">
+            <button id="btnPrevPage" class="btn btn-outline btn-sm" onclick="loadHistoryPage(state.page - 1)">Trang trước</button>
+            <button id="btnNextPage" class="btn btn-outline btn-sm" onclick="loadHistoryPage(state.page + 1)">Trang sau</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- === MODALS === -->
+<div id="shiftModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong id="shiftModalTitle">Tạo ca trực mới</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('shiftModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mShiftId">
+    <div class="grid-2">
+      <div class="field"><label>Chi nhánh</label><select id="mBranch"></select></div>
+      <div class="field"><label>Vị trí</label><select id="mPos"></select></div>
+    </div>
+    <div class="field"><label>Tên ca trực</label><input id="mShiftName" type="text" placeholder="VD: Ca Sáng - Pha chế Q1"></div>
+    <div class="grid-3">
+      <div class="field"><label>Ngày trực</label><input id="mShiftDate" type="date"></div>
+      <div class="field"><label>Giờ bắt đầu</label><input id="mStart" type="time" value="07:00"></div>
+      <div class="field"><label>Giờ kết thúc</label><input id="mEnd" type="time" value="12:00"></div>
+    </div>
+    <div class="field"><label>Số nhân sự tối đa</label><input id="mSlots" type="number" min="1" value="2"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('shiftModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitShift()">Lưu ca trực</button>
+  </div>
+</div></div>
+
+<div id="swapModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong>Tạo yêu cầu Nhượng / Đổi ca</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('swapModal')">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Chọn ca đã được duyệt muốn nhượng</label><select id="mSwapReg"></select></div>
+    <div class="field"><label>Gửi đích danh đồng nghiệp (hoặc để trống cho cả chi nhánh)</label><select id="mSwapTarget"></select></div>
+    <div class="field"><label>Lý do bận đột xuất</label><textarea id="mSwapReason" rows="2" placeholder="VD: Kẹt lịch thi học kỳ buổi sáng"></textarea></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('swapModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitSwap()">Gửi yêu cầu</button>
+  </div>
+</div></div>
+
+<div id="userModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong id="userModalTitle">Thêm nhân viên mới</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('userModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="mEditUserId">
+    <div class="grid-2" id="mNewUserCreds">
+      <div class="field"><label>Tên đăng nhập</label><input id="mUsername" type="text" placeholder="vd: nv_hoa"></div>
+      <div class="field"><label>Mật khẩu khởi tạo (>=6 ký tự)</label><input id="mUserPass" type="password" value="123456"></div>
+    </div>
+    <div class="field"><label>Họ và tên</label><input id="mFullName" type="text"></div>
+    <div class="grid-2">
+      <div class="field"><label>Số điện thoại</label><input id="mPhone" type="text"></div>
+      <div class="field"><label>Email nhận thông báo</label><input id="mEmail" type="email" placeholder="ten@saigonbrew.vn"></div>
+    </div>
+    <div class="grid-3">
+      <div class="field"><label>Vai trò</label>
+        <select id="mRole">
+          <option value="NHAN_VIEN">Nhân viên</option>
+          <option value="QUAN_LY">Quản lý chi nhánh</option>
+          <option value="LANH_DAO">Lãnh đạo chuỗi</option>
+        </select>
+      </div>
+      <div class="field"><label>Chi nhánh</label><select id="mUserBranch"></select></div>
+      <div class="field"><label>Vị trí</label><select id="mUserPos"></select></div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('userModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitUser()">Lưu tài khoản</button>
+  </div>
+</div></div>
+
+<div id="cloneModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong>Nhân bản lịch tuần (+7 ngày)</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('cloneModal')">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Chọn ngày bắt đầu tuần nguồn (7 ngày kể từ ngày này sẽ được sao chép sang +7 ngày)</label><input id="mCloneDate" type="date"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('cloneModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitCloneWeek()">Nhân bản ngay</button>
+  </div>
+</div></div>
+
+<div id="passModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong>Đổi mật khẩu</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('passModal')">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label>Mật khẩu hiện tại</label><input id="mOldPass" type="password"></div>
+    <div class="field"><label>Mật khẩu mới (>= 6 ký tự)</label><input id="mNewPass" type="password"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="closeModal('passModal')">Hủy</button>
+    <button class="btn btn-primary" onclick="submitChangePassword()">Cập nhật mật khẩu</button>
+  </div>
+</div></div>
+
+<div id="notifModal" class="modal-bg"><div class="modal">
+  <div class="modal-head"><strong>Thông báo</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('notifModal')">✕</button></div>
+  <div class="modal-body" id="notifList"></div>
+  <div class="modal-foot">
+    <button class="btn btn-outline" onclick="send({action:'MARK_NOTIFICATIONS_READ'})">Đánh dấu đã đọc tất cả</button>
+    <button class="btn btn-primary" onclick="closeModal('notifModal')">Đóng</button>
+  </div>
+</div></div>
+
+<div id="textModal" class="modal-bg"><div class="modal" style="max-width:660px">
+  <div class="modal-head"><strong id="textModalTitle">Kết quả phân tích tối ưu</strong><button class="btn btn-sm" style="background:transparent;color:#FFF" onclick="closeModal('textModal')">✕</button></div>
+  <div class="modal-body"><div id="textModalBody" class="pre-box"></div></div>
+  <div class="modal-foot"><button class="btn btn-primary" onclick="closeModal('textModal')">Đóng</button></div>
+</div></div>
+
+<div id="toastWrap" class="toast-wrap"></div>
+
+<script>
+// Trạng thái toàn cục của Web Client V2
+const state = {
+  ws: null,
+  user: null,
+  token: localStorage.getItem('sb_jwt_token') || '',
+  data: null,
+  activeTab: 'shifts',
+  page: 1,
+  reconnectTimer: null,
+  reconnectCount: 0,
+  kicked: false,
+  manualLogout: false,
+  endpoint: ''
+};
+
+// Tự động nhận diện chạy Local/LAN (qua NetBeans) hay chạy Cloud (Vercel -> Render wss://)
+(async function initBootstrap() {
+  const host = window.location.hostname || 'localhost';
+  const savedHost = localStorage.getItem('sb_ws_host');
+  const savedPort = localStorage.getItem('sb_ws_port');
+  const savedProto = localStorage.getItem('sb_ws_proto');
+
+  if (host.endsWith('.vercel.app') || host.endsWith('.netlify.app')) {
+    // Chế độ Cloud 3 tầng (Vercel FE -> Render BE WebSocket wss:// cổng 443 mặc định)
+    document.getElementById('inpHost').value = savedHost || 'caffefe.onrender.com';
+    document.getElementById('inpPort').value = savedPort !== null ? savedPort : '';
+    document.getElementById('inpProto').value = savedProto || 'wss';
+  } else {
+    document.getElementById('inpHost').value = host;
+    if (window.location.protocol === 'https:') {
+      document.getElementById('inpProto').value = 'wss';
+    }
+    try {
+      const r = await fetch('/api/config');
+      if (r.ok) {
+        const cfg = await r.json();
+        if (cfg.wsPort) document.getElementById('inpPort').value = cfg.wsPort;
+        if (typeof cfg.tls === 'boolean') document.getElementById('inpProto').value = cfg.tls ? 'wss' : 'ws';
+      }
+    } catch (_) {}
+  }
+
+  // Tự khôi phục phiên bằng JWT nếu người dùng đã đăng nhập trước đó
+  if (state.token) {
+    connectWs(true);
+  }
+})();
+
+function fillDemo(u) {
+  document.getElementById('inpUser').value = u;
+  document.getElementById('inpPass').value = '123456';
+}
+
+function showLoginErr(msg) {
+  const el = document.getElementById('loginErr');
+  el.textContent = msg;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function toast(msg, isErr) {
+  const wrap = document.getElementById('toastWrap');
+  const d = document.createElement('div');
+  d.className = 'toast' + (isErr ? ' err' : '');
+  d.textContent = msg;
+  wrap.appendChild(d);
+  setTimeout(() => d.remove(), 4200);
+}
+
+function pushBrowserNotification(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+    try { new Notification(title, { body }); } catch (_) {}
+  }
+}
+
+function doLogin() {
+  showLoginErr('');
+  state.manualLogout = false;
+  state.kicked = false;
+  connectWs(false);
+}
+
+function connectWs(useJwt) {
+  const rawHost = (document.getElementById('inpHost').value.trim() || 'localhost')
+    .replace(/^https?:\/\//i, '').replace(/^wss?:\/\//i, '').replace(/\/+$/, '');
+  const port = document.getElementById('inpPort').value.trim();
+  const proto = document.getElementById('inpProto').value || 'ws';
+  const isDefaultTlsPort = proto === 'wss' && (!port || port === '443');
+  const isDefaultPlainPort = proto === 'ws' && port === '80';
+  const url = (isDefaultTlsPort || isDefaultPlainPort)
+    ? `${proto}://${rawHost}`
+    : `${proto}://${rawHost}:${port || '8887'}`;
+  localStorage.setItem('sb_ws_host', rawHost);
+  localStorage.setItem('sb_ws_port', port);
+  localStorage.setItem('sb_ws_proto', proto);
+  state.endpoint = url;
+  if (state.ws) { try { state.ws.close(); } catch (_) {} }
+
+  const ws = new WebSocket(url);
+  state.ws = ws;
+
+  ws.onopen = () => {
+    state.reconnectCount = 0;
+    setConnStatus(true, 'Đã kết nối');
+    if (useJwt && state.token) {
+      ws.send(JSON.stringify({ action: 'AUTH_TOKEN', token: state.token }));
+    } else {
+      ws.send(JSON.stringify({
+        action: 'LOGIN',
+        username: document.getElementById('inpUser').value.trim(),
+        password: document.getElementById('inpPass').value
+      }));
+    }
+  };
+
+  ws.onmessage = (ev) => {
+    let m;
+    try { m = JSON.parse(ev.data); } catch (_) { return; }
+    handleMessage(m);
+  };
+
+  ws.onerror = () => {
+    if (!state.user) showLoginErr('Không kết nối được máy chủ WebSocket tại ' + url);
+  };
+
+  ws.onclose = (ev) => {
+    setConnStatus(false, 'Mất kết nối');
+    if (ev.code === 4001 || state.kicked || state.manualLogout) return;
+    if (state.user && state.token && state.reconnectCount < 10) {
+      state.reconnectCount++;
+      setConnStatus(false, `Đang nối lại (${state.reconnectCount}/10)...`);
+      clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = setTimeout(() => connectWs(true), 3000);
+    }
+  };
+}
+
+function setConnStatus(ok, text) {
+  const dot = document.getElementById('connDot');
+  const lbl = document.getElementById('connText');
+  if (dot) dot.className = 'dot' + (ok ? '' : ' off');
+  if (lbl) lbl.textContent = text;
+}
+
+function send(payload) {
+  if (!state.ws || state.ws.readyState !== 1) {
+    toast('Chưa kết nối tới máy chủ WebSocket!', true);
+    return;
+  }
+  state.ws.send(JSON.stringify(payload));
+}
+
+// Xử lý phản hồi và gói đẩy Delta Sync từ Server
+function handleMessage(m) {
+  if (m.action === 'SESSION_KICKED') {
+    state.kicked = true;
+    localStorage.removeItem('sb_jwt_token');
+    state.token = '';
+    toast(m.message, true);
+    alert(m.message);
+    returnToLogin();
+    return;
+  }
+  if (m.action === 'AUTH_TOKEN' && m.status === 'ERROR') {
+    localStorage.removeItem('sb_jwt_token');
+    state.token = '';
+    returnToLogin();
+    return;
+  }
+  if ((m.action === 'LOGIN' || m.action === 'AUTH_TOKEN') && m.status === 'OK') {
+    state.user = m.user;
+    if (m.token) {
+      state.token = m.token;
+      localStorage.setItem('sb_jwt_token', m.token);
+    }
+    state.data = m.dashboard;
+    enterApp();
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    toast(m.message);
+    return;
+  }
+  if (m.action === 'LOGIN' && m.status === 'ERROR') {
+    showLoginErr(m.message);
+    return;
+  }
+  if (m.status === 'ERROR') {
+    toast(m.message || 'Có lỗi xảy ra', true);
+    return;
+  }
+  if (m.action === 'TEXT_RESULT') {
+    document.getElementById('textModalTitle').textContent = m.message || 'Phân tích tối ưu';
+    document.getElementById('textModalBody').textContent = m.textResult || '';
+    openModal('textModal');
+    return;
+  }
+  if (m.action === 'SYNC_DATA' && m.dashboard) {
+    state.data = m.dashboard;
+    renderAll();
+    if (m.status === 'EVENT' && m.message) {
+      toast(m.message);
+      pushBrowserNotification('Sài Gòn Brew Coffee', m.message);
+    }
+    return;
+  }
+  if (m.action === 'DELTA_SYNC' && m.dashboard) {
+    mergeDelta(m.dashboard);
+    renderAll();
+    if (m.message) {
+      toast(m.message);
+      pushBrowserNotification('Sài Gòn Brew Coffee', m.message);
+    }
+    return;
+  }
+  if (m.dashboard) {
+    state.data = m.dashboard;
+    renderAll();
+  }
+  if (m.message) toast(m.message);
+}
+
+// Hợp nhất gói Delta gọn nhẹ vào state.data mà không xóa mất các bảng không thay đổi
+function mergeDelta(delta) {
+  if (!state.data) { state.data = delta; return; }
+  const scalarKeys = ['totalShifts','openShifts','totalRegistrations','pendingRegistrations','openSwaps','activeCheckIns','unreadNotifications','fillRatePercent','onlineClients','historyPage','historyPageSize','historyTotal','deltaScope'];
+  scalarKeys.forEach(k => { if (delta[k] !== undefined) state.data[k] = delta[k]; });
+  ['shifts','registrations','history','branches','positions','workloads','attendances','swaps','users','notifications'].forEach(arr => {
+    if (Array.isArray(delta[arr])) state.data[arr] = delta[arr];
+  });
+}
+
+function enterApp() {
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('appShell').style.display = 'flex';
+  document.getElementById('lblUserName').textContent = state.user.fullName;
+  document.getElementById('lblUserRole').textContent = state.user.roleName;
+  document.getElementById('lblEndpointInfo').textContent = state.endpoint;
+
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  document.querySelectorAll('.mgr-only').forEach(el => el.classList.toggle('hidden', isStaff));
+  document.querySelectorAll('.staff-only').forEach(el => el.classList.toggle('hidden', !isStaff));
+
+  populateDropdowns();
+  renderAll();
+}
+
+function returnToLogin() {
+  state.user = null;
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginView').style.display = 'flex';
+}
+
+function doLogout() {
+  state.manualLogout = true;
+  localStorage.removeItem('sb_jwt_token');
+  state.token = '';
+  if (state.ws) { try { state.ws.close(); } catch (_) {} }
+  returnToLogin();
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    const show = p.id === 'tab-' + tab;
+    p.classList.toggle('hidden', !show);
+    if (show) {
+      p.classList.remove('panel-enter');
+      void p.offsetWidth;
+      p.classList.add('panel-enter');
+    }
+  });
+  renderAll();
+}
+
+function refreshData() {
+  const size = parseInt(document.getElementById('selPageSize')?.value || '30', 10);
+  send({ action: 'GET_ALL_DATA', page: state.page, pageSize: size });
+}
+
+function loadHistoryPage(p) {
+  const d = state.data;
+  const size = parseInt(document.getElementById('selPageSize').value || '30', 10);
+  const maxPage = Math.max(1, Math.ceil((d?.historyTotal || 1) / size));
+  state.page = Math.max(1, Math.min(maxPage, p));
+  send({ action: 'GET_ALL_DATA', page: state.page, pageSize: size });
+}
+
+function populateDropdowns() {
+  const d = state.data;
+  if (!d) return;
+  const bOpts = (d.branches || []).map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  const pOpts = (d.positions || []).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  document.getElementById('fltBranch').innerHTML = '<option value="">Tất cả chi nhánh</option>' + bOpts;
+  document.getElementById('mBranch').innerHTML = bOpts;
+  document.getElementById('mPos').innerHTML = pOpts;
+  document.getElementById('mUserBranch').innerHTML = '<option value="0">Toàn chuỗi</option>' + bOpts;
+  document.getElementById('mUserPos').innerHTML = '<option value="0">-</option>' + pOpts;
+}
+
+function renderAll() {
+  if (!state.data || !state.user) return;
+  renderKpis();
+  if (state.activeTab === 'shifts') renderShifts();
+  if (state.activeTab === 'calendar') renderCalendar();
+  if (state.activeTab === 'attendance') renderAttendance();
+  if (state.activeTab === 'swaps') renderSwaps();
+  if (state.activeTab === 'regs') renderRegs();
+  if (state.activeTab === 'users') renderUsers();
+  if (state.activeTab === 'stats') renderStatsAndHistory();
+  updateBadges();
+}
+
+function updateBadges() {
+  const d = state.data;
+  const nb = document.getElementById('notifBadge');
+  nb.textContent = d.unreadNotifications || 0;
+  nb.style.display = d.unreadNotifications > 0 ? 'grid' : 'none';
+
+  const bp = document.getElementById('badgePending');
+  bp.textContent = d.pendingRegistrations || 0;
+  bp.classList.toggle('hidden', !(d.pendingRegistrations > 0));
+
+  const bs = document.getElementById('badgeSwaps');
+  bs.textContent = d.openSwaps || 0;
+  bs.classList.toggle('hidden', !(d.openSwaps > 0));
+}
+
+function renderKpis() {
+  const d = state.data;
+  const cards = [
+    { label: 'Tổng ca trực', val: d.totalShifts, sub: `${d.openShifts} ca đang mở` },
+    { label: 'Tỷ lệ lấp đầy', val: `${d.fillRatePercent}%`, sub: `${d.totalRegistrations} lượt đăng ký` },
+    { label: 'Chờ duyệt / Đổi ca', val: `${d.pendingRegistrations} / ${d.openSwaps}`, sub: 'Xử lý realtime' },
+    { label: 'Đang trong ca (Check-in)', val: d.activeCheckIns, sub: `${(d.attendances||[]).length} bản ghi công` },
+    { label: 'Thiết bị Online', val: d.onlineClients, sub: 'Đang kết nối' }
+  ];
+  document.getElementById('kpiGrid').innerHTML = cards.map((c, idx) => `
+    <div class="kpi-card stagger-item" style="--i:${idx}">
+      <div class="kpi-label">${c.label}</div>
+      <div class="kpi-val">${c.val}</div>
+      <div class="kpi-sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+function renderShifts() {
+  const d = state.data;
+  const q = (document.getElementById('fltSearch').value || '').toLowerCase();
+  const br = document.getElementById('fltBranch').value;
+  const st = document.getElementById('fltStatus').value;
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+
+  const list = (d.shifts || []).filter(s => {
+    if (br && String(s.branchId) !== br) return false;
+    if (st && s.status !== st) return false;
+    if (q && !(s.shiftName.toLowerCase().includes(q) || s.positionName.toLowerCase().includes(q) || s.branchName.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  document.getElementById('tbShifts').innerHTML = list.map((s, idx) => {
+    const canManage = !isStaff && (state.user.roleCode === 'LANH_DAO' || state.user.branchId === s.branchId);
+    let acts = '';
+    if (isStaff && s.status === 'OPEN') {
+      acts = `<button class="btn btn-primary btn-sm" onclick="registerShift(${s.shiftId})">Đăng ký</button>`;
+    } else if (canManage) {
+      const nextSt = s.status === 'CLOSED' ? 'OPEN' : 'CLOSED';
+      acts = `<div class="toolbar">
+        <button class="btn btn-outline btn-sm" onclick='openShiftModal(${JSON.stringify(s).replace(/'/g,"&#39;")})'>Sửa</button>
+        <button class="btn btn-outline btn-sm" onclick="send({action:'UPDATE_SHIFT_STATUS',shiftId:${s.shiftId},newStatus:'${nextSt}'})">${s.status==='CLOSED'?'Mở lại':'Đóng ca'}</button>
+      </div>`;
+    }
+    return `<tr class="stagger-item" style="--i:${idx}">
+      <td><strong>#${s.shiftId}</strong></td>
+      <td><strong>${esc(s.shiftName)}</strong></td>
+      <td>${esc(s.branchName)}</td>
+      <td>${esc(s.positionName)}<br><small style="color:var(--muted)">${fmtVnd(s.hourlyRate)}/h</small></td>
+      <td>${s.shiftDate}<br><small style="color:var(--muted)">${s.startTime} - ${s.endTime}</small></td>
+      <td><strong>${s.approvedCount}/${s.maxSlots}</strong> <small style="color:var(--muted)">(+${s.pendingCount} chờ)</small></td>
+      <td><span class="badge b-${s.status.toLowerCase()}">${statusVi(s.status)}</span></td>
+      <td>${acts || '-'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">Không có ca trực nào khớp bộ lọc.</td></tr>`;
+}
+
+function renderCalendar() {
+  const byDate = {};
+  (state.data.shifts || []).forEach(s => { (byDate[s.shiftDate] ||= []).push(s); });
+  const dates = Object.keys(byDate).sort();
+  document.getElementById('weekGrid').innerHTML = dates.map((dt, idx) => `
+    <div class="day-col stagger-item" style="--i:${idx}">
+      <div class="day-title">${dt} (${byDate[dt].length} ca)</div>
+      ${byDate[dt].map(s => `
+        <div class="shift-chip ${s.status.toLowerCase()}">
+          <strong>${esc(s.shiftName)}</strong><br>
+          <span>${s.startTime}–${s.endTime} • ${esc(s.branchName)}</span><br>
+          <span style="font-weight:700">${s.approvedCount}/${s.maxSlots} người</span>
+        </div>`).join('')}
+    </div>`).join('') || '<div style="padding:20px;color:var(--muted)">Chưa có lịch ca trực.</div>';
+}
+
+function renderAttendance() {
+  const d = state.data;
+  const attByReg = {};
+  (d.attendances || []).forEach(a => { attByReg[a.registrationId] = a; });
+
+  if (state.user.roleCode === 'NHAN_VIEN') {
+    const approved = (d.registrations || []).filter(r => r.userId === state.user.userId && r.status === 'APPROVED');
+    document.getElementById('tbQuickCheck').innerHTML = approved.map((r, idx) => {
+      const a = attByReg[r.registrationId];
+      let btn = `<button class="btn btn-primary btn-sm" onclick="send({action:'CHECK_IN',registrationId:${r.registrationId},shiftId:${r.shiftId},note:'Check-in từ Web'})">Check-in vào ca</button>`;
+      let st = '<span class="badge b-pending">Chưa chấm công</span>';
+      if (a && a.status === 'CHECKED_IN') {
+        st = `<span class="badge b-checked_in">Đang làm từ ${a.checkInAt}</span>`;
+        btn = `<button class="btn btn-accent btn-sm" onclick="send({action:'CHECK_OUT',registrationId:${r.registrationId},shiftId:${r.shiftId},note:'Check-out từ Web'})">Check-out tan ca</button>`;
+      } else if (a && a.status === 'COMPLETED') {
+        st = `<span class="badge b-completed">Hoàn tất (${a.workedHours}h)</span>`;
+        btn = '-';
+      }
+      return `<tr class="stagger-item" style="--i:${idx}">
+        <td><strong>${esc(r.shiftName)}</strong></td>
+        <td>${r.shiftDate} (${r.startTime}-${r.endTime})</td>
+        <td>${st}</td><td>${btn}</td>
+      </tr>`;
+    }).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted)">Bạn chưa có ca nào được duyệt để chấm công.</td></tr>`;
+  }
+
+  document.getElementById('tbAttendance').innerHTML = (d.attendances || []).map((a, idx) => `
+    <tr class="stagger-item" style="--i:${idx}">
+      <td><strong>${esc(a.fullName)}</strong></td>
+      <td>${esc(a.shiftName)}<br><small style="color:var(--muted)">${esc(a.branchName)}</small></td>
+      <td>${a.shiftDate}</td>
+      <td>${a.checkInAt || '-'}</td>
+      <td>${a.checkOutAt || '-'}</td>
+      <td>${a.lateMinutes > 0 ? `<span class="badge b-rejected">Trễ ${a.lateMinutes}p</span>` : '<span class="badge b-approved">Đúng giờ</span>'}</td>
+      <td><strong>${a.workedHours}h</strong></td>
+      <td><strong>${fmtVnd(a.estimatedPay)}</strong></td>
+      <td><span class="badge b-${a.status.toLowerCase()}">${statusVi(a.status)}</span></td>
+    </tr>`).join('') || `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Chưa có dữ liệu chấm công.</td></tr>`;
+}
+
+function renderSwaps() {
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  document.getElementById('tbSwaps').innerHTML = (state.data.swaps || []).map((sw, idx) => {
+    let acts = '';
+    if (isStaff && sw.status === 'OPEN' && sw.requesterUserId !== state.user.userId && (!sw.targetUserId || sw.targetUserId === state.user.userId)) {
+      acts += `<button class="btn btn-primary btn-sm" onclick="send({action:'ACCEPT_SWAP',swapId:${sw.swapId},shiftId:${sw.shiftId}})">Nhận ca này</button> `;
+    }
+    if (isStaff && (sw.status === 'OPEN' || sw.status === 'ACCEPTED') && sw.requesterUserId === state.user.userId) {
+      acts += `<button class="btn btn-outline btn-sm" onclick="send({action:'CANCEL_SWAP',swapId:${sw.swapId},shiftId:${sw.shiftId}})">Hủy</button>`;
+    }
+    if (!isStaff && sw.status === 'ACCEPTED') {
+      acts = `<div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_SWAP',swapId:${sw.swapId},shiftId:${sw.shiftId},approve:true})">Duyệt đổi ca</button>
+        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_SWAP',swapId:${sw.swapId},shiftId:${sw.shiftId},approve:false})">Từ chối</button>
+      </div>`;
+    }
+    return `<tr class="stagger-item" style="--i:${idx}">
+      <td>#${sw.swapId}</td>
+      <td><strong>${esc(sw.shiftName)}</strong><br><small style="color:var(--muted)">${esc(sw.branchName)}</small></td>
+      <td>${sw.shiftDate}<br><small>${sw.startTime}-${sw.endTime}</small></td>
+      <td>${esc(sw.requesterName)}</td>
+      <td>${sw.targetName ? esc(sw.targetName) : '<em>Mở cả chi nhánh</em>'}</td>
+      <td>${esc(sw.reason)}</td>
+      <td><span class="badge b-${sw.status.toLowerCase()}">${statusVi(sw.status)}</span></td>
+      <td>${acts || '-'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Chưa có yêu cầu đổi/nhượng ca nào.</td></tr>`;
+}
+
+function renderRegs() {
+  const isStaff = state.user.roleCode === 'NHAN_VIEN';
+  document.getElementById('tbRegs').innerHTML = (state.data.registrations || []).map((r, idx) => {
+    let acts = '';
+    if (!isStaff && r.status === 'PENDING') {
+      acts = `<div class="toolbar">
+        <button class="btn btn-primary btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:true})">Duyệt</button>
+        <button class="btn btn-danger btn-sm" onclick="send({action:'REVIEW_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId},approve:false})">Từ chối</button>
+      </div>`;
+    } else if (r.status === 'PENDING' || r.status === 'APPROVED') {
+      if (isStaff && r.userId === state.user.userId) {
+        acts = `<button class="btn btn-outline btn-sm" onclick="send({action:'CANCEL_REGISTRATION',registrationId:${r.registrationId},shiftId:${r.shiftId}})">Hủy đăng ký</button>`;
+      }
+    }
+    return `<tr class="stagger-item" style="--i:${idx}">
+      <td>#${r.registrationId}</td>
+      <td><strong>${esc(r.fullName)}</strong></td>
+      <td>${esc(r.shiftName)}<br><small style="color:var(--muted)">${esc(r.branchName)}</small></td>
+      <td>${r.shiftDate} (${r.startTime}-${r.endTime})</td>
+      <td>${esc(r.note || '-')}</td>
+      <td><span class="badge b-${r.status.toLowerCase()}">${statusVi(r.status)}</span></td>
+      <td>${esc(r.reviewedByName || '-')}</td>
+      <td>${acts || '-'}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px">Chưa có đơn đăng ký nào.</td></tr>`;
+}
+
+function renderUsers() {
+  document.getElementById('tbUsers').innerHTML = (state.data.users || []).map((u, idx) => `
+    <tr class="stagger-item" style="--i:${idx}">
+      <td>#${u.userId}</td>
+      <td><code>${esc(u.username)}</code></td>
+      <td><strong>${esc(u.fullName)}</strong></td>
+      <td><span class="badge b-info">${esc(u.roleName)}</span></td>
+      <td>${esc(u.branchName || 'Toàn chuỗi')}<br><small style="color:var(--muted)">${esc(u.positionName || '-')}</small></td>
+      <td>${esc(u.phone || '-')}<br><small style="color:var(--muted)">${esc(u.email || '-')}</small></td>
+      <td><span class="badge ${u.active ? 'b-approved' : 'b-rejected'}">${u.active ? 'Hoạt động' : 'Đã khóa'}</span></td>
+      <td><div class="toolbar">
+        <button class="btn btn-outline btn-sm" onclick='openUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Sửa</button>
+        ${u.userId !== state.user.userId ? `<button class="btn ${u.active?'btn-danger':'btn-primary'} btn-sm" onclick="send({action:'TOGGLE_USER_ACTIVE',targetUserId:${u.userId},active:${!u.active}})">${u.active?'Khóa':'Mở khóa'}</button>` : ''}
+      </div></td>
+    </tr>`).join('');
+}
+
+function renderStatsAndHistory() {
+  const d = state.data;
+  const maxH = Math.max(1, ...(d.workloads || []).map(w => w.totalHours || 0));
+  document.getElementById('workloadBars').innerHTML = (d.workloads || []).map((w, idx) => `
+    <div class="bar-row stagger-item" style="--i:${idx}">
+      <div><strong>${esc(w.fullName)}</strong><br><small style="color:var(--muted)">${esc(w.positionName)} • ${esc(w.branchName)}</small></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, Math.round((w.totalHours/maxH)*100))}%"></div></div>
+      <div style="text-align:right"><strong>${w.totalHours}h</strong> (${w.approvedShifts} ca)<br><small style="color:var(--muted)">${esc(w.balanceStatus)}</small></div>
+    </div>`).join('') || '<div style="padding:18px;color:var(--muted)">Chưa có thống kê.</div>';
+
+  document.getElementById('tbHistory').innerHTML = (d.history || []).map((h, idx) => `
+    <tr class="stagger-item" style="--i:${idx}">
+      <td style="white-space:nowrap">${esc(h.createdAt)}</td>
+      <td><strong>${esc(h.actorName)}</strong></td>
+      <td><span class="badge b-info">${esc(h.actionType)}</span></td>
+      <td>${esc(h.shiftName)}</td>
+      <td>${esc(h.detail)}</td>
+    </tr>`).join('');
+
+  const size = d.historyPageSize || 30;
+  const total = d.historyTotal || (d.history || []).length;
+  const maxPage = Math.max(1, Math.ceil(total / size));
+  state.page = d.historyPage || 1;
+  document.getElementById('lblPagerInfo').textContent = `Trang ${state.page} / ${maxPage} (Tổng ${total} bản ghi)`;
+  document.getElementById('btnPrevPage').disabled = state.page <= 1;
+  document.getElementById('btnNextPage').disabled = state.page >= maxPage;
+}
+
+// === CÁC HÀNH ĐỘNG NGHIỆP VỤ ===
+function registerShift(shiftId) {
+  const note = prompt('Ghi chú đăng ký ca (có thể để trống):', '');
+  if (note === null) return;
+  send({ action: 'REGISTER_SHIFT', shiftId, note });
+}
+
+function openShiftModal(shift) {
+  document.getElementById('mShiftId').value = shift ? shift.shiftId : '';
+  document.getElementById('shiftModalTitle').textContent = shift ? `Sửa ca #${shift.shiftId}` : 'Tạo ca trực mới';
+  if (shift) {
+    document.getElementById('mBranch').value = shift.branchId;
+    document.getElementById('mPos').value = shift.positionId;
+    document.getElementById('mShiftName').value = shift.shiftName;
+    document.getElementById('mShiftDate').value = shift.shiftDate;
+    document.getElementById('mStart').value = shift.startTime;
+    document.getElementById('mEnd').value = shift.endTime;
+    document.getElementById('mSlots').value = shift.maxSlots;
+  } else {
+    if (state.user.branchId) document.getElementById('mBranch').value = state.user.branchId;
+    document.getElementById('mShiftName').value = '';
+    document.getElementById('mShiftDate').value = new Date().toISOString().slice(0,10);
+    document.getElementById('mSlots').value = 2;
+  }
+  openModal('shiftModal');
+}
+
+function submitShift() {
+  const id = parseInt(document.getElementById('mShiftId').value || '0', 10);
+  send({
+    action: id > 0 ? 'UPDATE_SHIFT' : 'CREATE_SHIFT',
+    shiftId: id,
+    branchId: parseInt(document.getElementById('mBranch').value, 10),
+    positionId: parseInt(document.getElementById('mPos').value, 10),
+    shiftName: document.getElementById('mShiftName').value.trim(),
+    shiftDate: document.getElementById('mShiftDate').value,
+    startTime: document.getElementById('mStart').value,
+    endTime: document.getElementById('mEnd').value,
+    maxSlots: parseInt(document.getElementById('mSlots').value, 10)
+  });
+  closeModal('shiftModal');
+}
+
+function openSwapModal() {
+  const approved = (state.data.registrations || []).filter(r => r.userId === state.user.userId && r.status === 'APPROVED');
+  if (!approved.length) { toast('Bạn chưa có ca nào được duyệt để nhượng.', true); return; }
+  document.getElementById('mSwapReg').innerHTML = approved.map(r => `<option value="${r.registrationId}">${esc(r.shiftName)} (${r.shiftDate} ${r.startTime}-${r.endTime})</option>`).join('');
+  const peers = (state.data.users || []).filter(u => u.userId !== state.user.userId && u.active);
+  document.getElementById('mSwapTarget').innerHTML = '<option value="0">-- Mở cho mọi đồng nghiệp cùng chi nhánh --</option>'
+    + peers.map(u => `<option value="${u.userId}">${esc(u.fullName)} (${esc(u.positionName || '-')})</option>`).join('');
+  document.getElementById('mSwapReason').value = '';
+  openModal('swapModal');
+}
+
+function submitSwap() {
+  const regId = parseInt(document.getElementById('mSwapReg').value, 10);
+  const tgt = parseInt(document.getElementById('mSwapTarget').value, 10);
+  const reg = (state.data.registrations || []).find(r => r.registrationId === regId);
+  send({
+    action: 'CREATE_SWAP',
+    registrationId: regId,
+    shiftId: reg ? reg.shiftId : 0,
+    targetUserId: tgt > 0 ? tgt : null,
+    note: document.getElementById('mSwapReason').value.trim()
+  });
+  closeModal('swapModal');
+}
+
+function openUserModal(u) {
+  document.getElementById('mEditUserId').value = u ? u.userId : '';
+  document.getElementById('userModalTitle').textContent = u ? `Sửa tài khoản [${u.username}]` : 'Thêm nhân viên mới';
+  document.getElementById('mNewUserCreds').classList.toggle('hidden', !!u);
+  document.getElementById('mFullName').value = u ? u.fullName : '';
+  document.getElementById('mPhone').value = u ? (u.phone || '') : '';
+  document.getElementById('mEmail').value = u ? (u.email || '') : '';
+  document.getElementById('mRole').value = u ? u.roleCode : 'NHAN_VIEN';
+  document.getElementById('mUserBranch').value = u && u.branchId ? u.branchId : (state.user.branchId || 0);
+  document.getElementById('mUserPos').value = u && u.positionId ? u.positionId : 1;
+  openModal('userModal');
+}
+
+function submitUser() {
+  const id = parseInt(document.getElementById('mEditUserId').value || '0', 10);
+  send({
+    action: id > 0 ? 'UPDATE_USER' : 'CREATE_USER',
+    targetUserId: id > 0 ? id : null,
+    username: document.getElementById('mUsername').value.trim(),
+    password: document.getElementById('mUserPass').value,
+    fullName: document.getElementById('mFullName').value.trim(),
+    phone: document.getElementById('mPhone').value.trim(),
+    email: document.getElementById('mEmail').value.trim(),
+    roleCode: document.getElementById('mRole').value,
+    branchId: parseInt(document.getElementById('mUserBranch').value, 10),
+    positionId: parseInt(document.getElementById('mUserPos').value, 10)
+  });
+  closeModal('userModal');
+}
+
+function submitCloneWeek() {
+  const dt = document.getElementById('mCloneDate').value;
+  send({ action: 'CLONE_WEEK_SHIFTS', weekStartDate: dt, branchId: state.user.branchId || 0 });
+  closeModal('cloneModal');
+}
+
+function doAutoAssign() {
+  if (!confirm('Tự động xếp nhân sự rảnh phù hợp vào tất cả các slot ca còn trống?')) return;
+  send({ action: 'AUTO_ASSIGN_SHIFTS', branchId: state.user.branchId || 0 });
+}
+
+function submitChangePassword() {
+  send({
+    action: 'CHANGE_PASSWORD',
+    password: document.getElementById('mOldPass').value,
+    newPassword: document.getElementById('mNewPass').value
+  });
+  document.getElementById('mOldPass').value = '';
+  document.getElementById('mNewPass').value = '';
+  closeModal('passModal');
+}
+
+function openNotifModal() {
+  const list = state.data?.notifications || [];
+  document.getElementById('notifList').innerHTML = list.map((n, idx) => `
+    <div class="stagger-item" style="--i:${idx};padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:${n.read?'#FFF':'#FFFBEB'}">
+      <div style="display:flex;justify-content:space-between;gap:8px">
+        <strong>${esc(n.title)}</strong>
+        <small style="color:var(--muted)">${esc(n.createdAt)}</small>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-top:3px">${esc(n.body)}</div>
+    </div>`).join('') || '<div style="color:var(--muted)">Chưa có thông báo nào.</div>';
+  openModal('notifModal');
+}
+
+// Xuất bảng chấm công ra file .CSV (UTF-8 BOM để Microsoft Excel hiển thị chuẩn tiếng Việt)
+function exportAttendanceCsv() {
+  const rows = state.data?.attendances || [];
+  if (!rows.length) { toast('Chưa có dữ liệu chấm công để xuất.', true); return; }
+  const headers = ['ID','NhanVien','CaTruc','ChiNhanh','ViTri','Ngay','CheckIn','CheckOut','DiTre_Phut','GioCong','DonGia','UocTinhLuong_VND','TrangThai'];
+  const lines = [headers.join(',')];
+  rows.forEach(a => {
+    const cols = [a.attendanceId, a.fullName, a.shiftName, a.branchName, a.positionName, a.shiftDate,
+      a.checkInAt || '', a.checkOutAt || '', a.lateMinutes, a.workedHours, a.hourlyRate, a.estimatedPay, a.status];
+    lines.push(cols.map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `BangCong_SaigonBrew_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('Đã xuất file bảng công CSV cho Excel!');
+}
+
+function openModal(id) {
+  if (id === 'cloneModal' && !document.getElementById('mCloneDate').value) {
+    const first = state.data?.shifts?.[0]?.shiftDate || new Date().toISOString().slice(0,10);
+    document.getElementById('mCloneDate').value = first;
+  }
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtVnd(n) { return Number(n || 0).toLocaleString('vi-VN') + 'đ'; }
+function statusVi(st) {
+  return ({ OPEN:'Đang mở', FULL:'Đã đủ', CLOSED:'Đã đóng', PENDING:'Chờ duyệt', APPROVED:'Đã duyệt',
+    REJECTED:'Từ chối', CANCELLED:'Đã hủy', CHECKED_IN:'Đang trong ca', COMPLETED:'Hoàn tất', ACCEPTED:'Đã có người nhận' })[st] || st;
+}
+</script>
+</body>
+</html>

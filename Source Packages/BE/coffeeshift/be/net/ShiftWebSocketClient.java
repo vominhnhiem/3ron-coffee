@@ -22,17 +22,11 @@ public class ShiftWebSocketClient extends WebSocketClient {
         setConnectionLostTimeout(15);
     }
 
-    // Tự động hỗ trợ cả LAN (ws://ip:port) lẫn Cloud SSL trên Render.com (wss://domain/ws)
+    // Tạo địa chỉ WebSocket chuẩn ws://<IP-LAN>:<Port>
     private static URI buildEndpointUri(String host, int port) throws Exception {
         String h = host.trim();
         if (h.startsWith("ws://") || h.startsWith("wss://")) {
             return new URI(h);
-        }
-        if (h.startsWith("https://")) {
-            return new URI("wss://" + h.substring("https://".length()).replaceAll("/+$", "") + "/ws");
-        }
-        if (port == 443 || h.endsWith(".onrender.com")) {
-            return new URI("wss://" + h.replaceAll("/+$", "") + "/ws");
         }
         return new URI("ws://" + h + ":" + port);
     }

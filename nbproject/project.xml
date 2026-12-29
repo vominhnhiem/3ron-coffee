@@ -6,7 +6,6 @@
             <name>CoffeeShiftRealtime</name>
             <source-roots>
                 <root id="src.be.dir" name="BE"/>
-                <root id="src.fe.dir" name="FE"/>
             </source-roots>
             <test-roots>
                 <root id="test.src.dir"/>

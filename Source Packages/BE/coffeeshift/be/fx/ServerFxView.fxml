@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="coffeeshift.be.fx.ServerFxController"
+            styleClass="root-pane" prefWidth="1120" prefHeight="740">
+
+    <!-- HEADER HERO + TÁCH CÀ PHÊ 3D TƯƠNG TÁC -->
+    <top>
+        <HBox styleClass="hero-header" alignment="CENTER_LEFT" spacing="18">
+            <padding><Insets top="14" right="22" bottom="14" left="22"/></padding>
+            <StackPane fx:id="cup3dHost" styleClass="cup-stage" prefWidth="158" prefHeight="128" minWidth="158" minHeight="128"/>
+            <VBox spacing="6" HBox.hgrow="ALWAYS" alignment="CENTER_LEFT">
+                <Label text="SÀI GÒN BREW COFFEE" styleClass="hero-kicker"/>
+                <Label text="Máy Chủ Quản Lý Ca Trực" styleClass="hero-title"/>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label fx:id="lblStatus" text="● CHƯA KHỞI ĐỘNG" styleClass="status-pill, status-idle"/>
+                    <Label fx:id="lblWsUrl" text="ws://localhost:8887" styleClass="ws-pill"/>
+                </HBox>
+            </VBox>
+            <VBox spacing="8" alignment="CENTER_RIGHT">
+                <Button fx:id="btnStartSql" text="Khởi động Server" onAction="#handleStartSql" styleClass="btn-primary" prefWidth="210"/>
+                <HBox spacing="8">
+                    <Button fx:id="btnStartDemo" text="Demo RAM" onAction="#handleStartDemo" styleClass="btn-ghost" prefWidth="106"/>
+                    <Button fx:id="btnStop" text="Dừng" onAction="#handleStop" styleClass="btn-danger" disable="true" prefWidth="96"/>
+                </HBox>
+            </VBox>
+        </HBox>
+    </top>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <center>
+        <VBox spacing="12" styleClass="main-body">
+            <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+
+            <!-- CARD CẤU HÌNH SQL & CHUYỂN ĐỔI MẠNG -->
+            <VBox spacing="10" styleClass="card">
+                <padding><Insets top="12" right="16" bottom="12" left="16"/></padding>
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="SQL Host:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtDbHost" text="localhost" prefWidth="135"/>
+                    <Label text="Port:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtDbPort" text="1433" prefWidth="64"/>
+                    <Label text="Database:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtDbName" text="CoffeeShiftDB" prefWidth="128"/>
+                    <CheckBox fx:id="chkWindowsAuth" text="Windows Auth" selected="true" onAction="#handleToggleAuth"/>
+                    <Label text="User:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtDbUser" text="sa" prefWidth="82"/>
+                    <Label text="Pass:" styleClass="field-lbl"/>
+                    <PasswordField fx:id="txtDbPass" HBox.hgrow="ALWAYS"/>
+                </HBox>
+
+                <HBox spacing="10" alignment="CENTER_LEFT">
+                    <Label text="IP / Host triển khai:" styleClass="field-lbl-bold"/>
+                    <ComboBox fx:id="cmbDisplayHost" editable="true" prefWidth="190" onAction="#handleRefreshLinks"/>
+                    <Label text="WS Port:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtWsPort" text="8887" prefWidth="68"/>
+                    <Label text="Web Port:" styleClass="field-lbl"/>
+                    <TextField fx:id="txtHttpPort" text="8080" prefWidth="68"/>
+                    <CheckBox fx:id="chkTls" text="Bật mã hóa TLS" onAction="#handleRefreshLinks"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button text="Lưu cấu hình" onAction="#handleSaveConfig" styleClass="btn-dark"/>
+                </HBox>
+
+                <HBox spacing="10" alignment="CENTER_LEFT" styleClass="share-strip">
+                    <padding><Insets top="8" right="12" bottom="8" left="12"/></padding>
+                    <Label text="Link Web:" styleClass="field-lbl-bold"/>
+                    <TextField fx:id="txtWebUrl" editable="false" HBox.hgrow="ALWAYS" styleClass="url-field"/>
+                    <Button text="Mở Web" onAction="#handleOpenWeb" styleClass="btn-accent"/>
+                    <Button text="Copy Link" onAction="#handleCopyUrl" styleClass="btn-outline"/>
+                </HBox>
+            </VBox>
+
+            <!-- DANH SÁCH THIẾT BỊ & NHẬT KÝ REALTIME -->
+            <SplitPane dividerPositions="0.30" VBox.vgrow="ALWAYS" styleClass="main-split">
+                <VBox spacing="6" styleClass="card-pane">
+                    <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+                    <Label fx:id="lblClientsCount" text="Thiết bị kết nối (0)" styleClass="pane-title"/>
+                    <ListView fx:id="lstClients" VBox.vgrow="ALWAYS" styleClass="client-list"/>
+                </VBox>
+                <VBox spacing="6" styleClass="card-pane">
+                    <padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+                    <Label text="Nhật ký hệ thống" styleClass="pane-title"/>
+                    <TextArea fx:id="txtLog" editable="false" wrapText="true" VBox.vgrow="ALWAYS" styleClass="console-log"/>
+                </VBox>
+            </SplitPane>
+        </VBox>
+    </center>
+</BorderPane>

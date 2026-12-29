@@ -1,25 +1,10 @@
-# Dockerfile deploy Backend Java WebSocket + Cổng Web Nhân viên lên Render.com (miễn phí 24/7)
-FROM eclipse-temurin:25-jdk-alpine AS builder
+FROM eclipse-temurin:25-jdk
 WORKDIR /app
-
-COPY ["Source Packages", "src"]
-COPY lib lib
-
-# Biên dịch phần BE (không cần JavaFX trên server Linux) và đóng gói kèm web/index.html
+COPY ["Source Packages/BE", "src"]
+COPY ["lib", "lib"]
 RUN mkdir -p /app/out && \
-    find src/BE -name "*.java" > sources.txt && \
-    javac -encoding UTF-8 -cp "lib/*" -d /app/out @sources.txt && \
-    mkdir -p /app/out/coffeeshift/fe/web && \
-    cp src/FE/coffeeshift/fe/web/index.html /app/out/coffeeshift/fe/web/
-
-FROM eclipse-temurin:25-jre-alpine
-RUN apk add --no-cache nginx
-WORKDIR /app
-
-COPY --from=builder /app/out /app/classes
-COPY lib/*.jar /app/lib/
-COPY docker-entrypoint.sh /app/docker-entrypoint.sh
-RUN chmod +x /app/docker-entrypoint.sh
-
+    find src -name "*.java" ! -path "*/ui/*" ! -path "*/fx/*" > sources.txt && \
+    javac -encoding UTF-8 -cp "lib/*" -d /app/out @sources.txt
+ENV PORT=10000
 EXPOSE 10000
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+CMD ["java", "-cp", "/app/out:/app/lib/*", "coffeeshift.be.net.CloudServerMain"]

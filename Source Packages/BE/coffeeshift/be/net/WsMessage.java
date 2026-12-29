@@ -4,19 +4,24 @@ import coffeeshift.be.model.DashboardData;
 import coffeeshift.be.model.User;
 import com.google.gson.Gson;
 
-// Gói tin JSON chuẩn trao đổi giữa WebSocket Client và Server (gọn, dễ đọc khi demo và vấn đáp)
+// Gói tin JSON chuẩn trao đổi giữa WebSocket Client và Server (V2: hỗ trợ JWT, Chấm công, Đổi ca, Quản lý User, Phân trang, Delta Sync)
 public class WsMessage {
     private static final Gson GSON = new Gson();
 
-    public String action;       // LOGIN, GET_ALL_DATA, CREATE_SHIFT, REGISTER_SHIFT, REVIEW_REGISTRATION, NOTIFICATION...
+    public String action;       // LOGIN, AUTH_TOKEN, GET_ALL_DATA, CREATE_SHIFT, CHECK_IN, CREATE_SWAP, CREATE_USER, CLONE_WEEK_SHIFTS, AUTO_ASSIGN_SHIFTS...
     public String status;       // OK, ERROR, EVENT
     public String message;      // Thông báo ngắn gửi cho người dùng
 
-    // Dữ liệu đầu vào từ Client
+    // Dữ liệu xác thực & phiên JWT
     public String username;
     public String password;
+    public String newPassword;
+    public String token;        // JWT HS256 để khôi phục phiên sau khi mất mạng / khởi động lại Server
+
+    // Dữ liệu nghiệp vụ ca trực & đăng ký
     public int shiftId;
     public int registrationId;
+    public int swapId;
     public int branchId;
     public int positionId;
     public String shiftDate;
@@ -27,6 +32,17 @@ public class WsMessage {
     public String newStatus;
     public String note;
     public boolean approve;
+
+    // Dữ liệu nghiệp vụ V2: Đổi ca, Quản lý nhân viên, Nhân bản tuần, Phân trang
+    public Integer targetUserId;
+    public String fullName;
+    public String phone;
+    public String email;
+    public String roleCode;
+    public boolean active = true;
+    public String weekStartDate; // YYYY-MM-DD (Thứ 2 của tuần nguồn để nhân bản sang +7 ngày)
+    public int page = 1;
+    public int pageSize = 30;
 
     // Dữ liệu phản hồi từ Server
     public User user;
@@ -39,17 +55,14 @@ public class WsMessage {
         this.action = action;
     }
 
-    // Chuyển đối tượng gói tin sang chuỗi JSON để gửi qua WebSocket
     public String toJson() {
         return GSON.toJson(this);
     }
 
-    // Giải mã chuỗi JSON nhận từ WebSocket thành đối tượng WsMessage
     public static WsMessage fromJson(String json) {
         return GSON.fromJson(json, WsMessage.class);
     }
 
-    // Tạo nhanh gói tin phản hồi thành công hoặc lỗi
     public static WsMessage response(String action, String status, String message) {
         WsMessage m = new WsMessage(action);
         m.status = status;

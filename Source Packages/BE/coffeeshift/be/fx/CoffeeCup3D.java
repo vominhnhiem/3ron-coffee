@@ -1,4 +1,4 @@
-package coffeeshift.fe.fx.component;
+package coffeeshift.be.fx;
 
 import javafx.animation.Animation;
 import javafx.animation.FadeTransition;
