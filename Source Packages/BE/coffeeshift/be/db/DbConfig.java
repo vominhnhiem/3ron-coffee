@@ -46,6 +46,9 @@ public class DbConfig {
     public String smtpUser = "";
     public String smtpPassword = "";
     public String smtpFrom = "";
+    // Cấu hình Trợ lý Gemini AI tùy chọn (nạp qua biến môi trường GEMINI_API_KEY hoặc db.properties, không hardcode)
+    public String geminiApiKey = "";
+    public String geminiModel = "gemini-3.5-flash-lite";
 
     // Đọc cấu hình từ file db.properties (và cho phép biến môi trường ghi đè khi chạy Docker/Cloud)
     public static DbConfig loadDefault() {
@@ -76,6 +79,8 @@ public class DbConfig {
                 cfg.smtpUser = p.getProperty("smtp.user", "").trim();
                 cfg.smtpPassword = p.getProperty("smtp.password", "");
                 cfg.smtpFrom = p.getProperty("smtp.from", "").trim();
+                cfg.geminiApiKey = p.getProperty("gemini.apiKey", "").trim();
+                cfg.geminiModel = p.getProperty("gemini.model", cfg.geminiModel).trim();
             } catch (Exception ignored) {
             }
         }
@@ -101,6 +106,8 @@ public class DbConfig {
         cfg.smtpHost = envOr("SMTP_HOST", cfg.smtpHost);
         cfg.smtpUser = envOr("SMTP_USER", cfg.smtpUser);
         cfg.smtpPassword = envOr("SMTP_PASSWORD", cfg.smtpPassword);
+        cfg.geminiApiKey = envOr("GEMINI_API_KEY", cfg.geminiApiKey);
+        cfg.geminiModel = envOr("GEMINI_MODEL", cfg.geminiModel);
         return cfg;
     }
 
@@ -172,6 +179,8 @@ public class DbConfig {
         p.setProperty("smtp.user", smtpUser);
         p.setProperty("smtp.password", smtpPassword);
         p.setProperty("smtp.from", smtpFrom);
+        p.setProperty("gemini.apiKey", geminiApiKey);
+        p.setProperty("gemini.model", geminiModel);
         try (FileOutputStream out = new FileOutputStream("db.properties")) {
             p.store(out, "Cau hinh SQL Server, WebSocket/HTTP, TLS, JWT va SMTP (baron-coffee V2)");
         } catch (Exception ignored) {

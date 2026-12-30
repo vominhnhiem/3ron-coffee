@@ -3,6 +3,7 @@ package coffeeshift.be.net;
 import coffeeshift.be.model.DashboardData;
 import coffeeshift.be.model.User;
 import com.google.gson.Gson;
+import java.util.List;
 
 // Gói tin JSON chuẩn trao đổi giữa WebSocket Client và Server (V2: hỗ trợ JWT, Chấm công, Đổi ca, Quản lý User, Phân trang, Delta Sync)
 public class WsMessage {
@@ -48,6 +49,12 @@ public class WsMessage {
     public int pageSize = 30;
     public boolean demoTimeEnabled; // Bật/tắt Chế độ Giả lập thời gian demo
     public String demoDateTime;     // Mốc thời gian giả lập (yyyy-MM-ddTHH:mm)
+
+    // Dữ liệu Chatbot Baron AI (tích hợp Gemini API ở Backend)
+    public String aiPrompt;
+    public String aiHistory;
+    public List<Integer> suggestedShiftIds;
+    public boolean aiPoweredByGemini;
 
     // Dữ liệu phản hồi từ Server
     public User user;

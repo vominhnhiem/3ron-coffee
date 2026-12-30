@@ -615,6 +615,325 @@
     .dc-tick.inner{font-size:12px;font-weight:500;color:#7C6A5B;width:30px;height:30px}
     .dc-tick.selected{color:#FFF !important;font-weight:700}
     @media (prefers-reduced-motion:reduce){.dc-hand,.dc-seg,.dc-chip{transition:none}}
+
+    /* === APPLE LIQUID GLASS MATERIAL SYSTEM (ui-ux-pro-max) === */
+    :root {
+      --glass-bg: rgba(255, 252, 248, 0.72);
+      --glass-bg-strong: rgba(255, 253, 250, 0.84);
+      --glass-dark: rgba(34, 21, 15, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-border-dark: rgba(255, 244, 230, 0.18);
+      --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.82), inset 0 -1px 0 rgba(36, 22, 16, 0.05);
+      --glass-shadow: 0 12px 32px rgba(36, 22, 16, 0.10), 0 2px 8px rgba(36, 22, 16, 0.05);
+      --glass-blur: blur(22px) saturate(180%);
+    }
+    body {
+      background:
+        radial-gradient(circle at 12% 16%, rgba(251, 191, 36, 0.22) 0%, transparent 40%),
+        radial-gradient(circle at 86% 18%, rgba(22, 163, 74, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 52% 88%, rgba(168, 85, 247, 0.11) 0%, transparent 44%),
+        linear-gradient(160deg, #FBF7F1 0%, #F4ECE1 54%, #EFE6DA 100%);
+      background-attachment: fixed;
+    }
+    .topbar {
+      background: var(--glass-dark);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid var(--glass-border-dark);
+      box-shadow: 0 8px 28px rgba(24, 14, 10, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .nav-bar {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border-bottom: 1px solid rgba(229, 217, 202, 0.72);
+      box-shadow: var(--glass-specular), 0 4px 16px rgba(36, 22, 16, 0.04);
+    }
+    .kpi-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular), var(--glass-shadow);
+    }
+    .kpi-card:hover {
+      background: var(--glass-bg-strong);
+      box-shadow: var(--glass-specular), 0 16px 34px rgba(36, 22, 16, 0.13);
+    }
+    .card {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular), var(--glass-shadow);
+    }
+    .card-head {
+      background: rgba(255, 253, 250, 0.56);
+      border-bottom: 1px solid rgba(229, 217, 202, 0.75);
+    }
+    .modal-bg {
+      background: rgba(22, 13, 9, 0.44);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .modal {
+      background: rgba(255, 253, 250, 0.88);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular), 0 28px 64px rgba(24, 14, 10, 0.28);
+    }
+    .login-card {
+      background: rgba(255, 252, 248, 0.88);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+    }
+    .conn-pill, .user-chip, .icon-btn {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* === BARON 3D SPEECH BUBBLE & LIQUID GLASS AI DOCK (STYLE CODEX/APPLE) === */
+    .baron-speech-pill {
+      position: relative;
+      max-width: 248px;
+      padding: 10px 14px;
+      margin-bottom: -10px;
+      border-radius: 18px;
+      background: rgba(28, 19, 26, 0.76);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 12px 30px rgba(24, 14, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      color: #FAF6F0;
+      font-size: 12.5px;
+      line-height: 1.42;
+      text-align: left;
+      cursor: pointer;
+      z-index: 5;
+      transition: transform .22s var(--ease-spring), box-shadow .22s ease, background .22s ease;
+    }
+    .baron-speech-pill:hover {
+      transform: translateY(-2px);
+      background: rgba(34, 22, 34, 0.86);
+      box-shadow: 0 16px 34px rgba(88, 28, 135, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    }
+    .baron-speech-pill strong { color: #FDE68A; font-weight: 700; }
+    .baron-speech-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background: #4ADE80; margin-right: 6px; vertical-align: middle;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+    }
+    .baron-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      margin-top: -16px;
+      border-radius: 999px;
+      background: rgba(28, 19, 26, 0.78);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 28px rgba(24, 14, 28, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      z-index: 5;
+    }
+    .baron-dock-btn {
+      min-width: 40px; height: 34px; padding: 0 10px;
+      border: none; border-radius: 999px;
+      background: transparent; color: #F5EFE8;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      font-size: 12px; font-weight: 600;
+    }
+    .baron-dock-btn:hover { background: rgba(255, 255, 255, 0.14); color: #FFF; }
+    .baron-dock-btn.primary-ai {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.82), rgba(217, 119, 6, 0.82));
+      color: #FFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .baron-dock-btn.primary-ai:hover { filter: brightness(1.08); }
+    .baron-dock-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.18); }
+
+    /* === LIQUID GLASS BARON AI CHATBOT DRAWER (STYLE CHATGPT) === */
+    .ai-drawer {
+      position: fixed;
+      left: 22px;
+      bottom: 22px;
+      width: 410px;
+      max-width: calc(100vw - 28px);
+      height: 580px;
+      max-height: calc(100vh - 96px);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      overflow: hidden;
+      background: rgba(255, 252, 248, 0.80);
+      backdrop-filter: blur(28px) saturate(195%);
+      -webkit-backdrop-filter: blur(28px) saturate(195%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 28px 68px rgba(24, 14, 24, 0.26),
+        0 4px 16px rgba(126, 34, 206, 0.10),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+        inset 0 -1px 0 rgba(36, 22, 16, 0.08);
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+      pointer-events: none;
+      transition: opacity .24s ease, transform .3s var(--ease-spring);
+    }
+    .ai-drawer.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .ai-head {
+      padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(135deg, rgba(36, 22, 16, 0.86), rgba(59, 25, 76, 0.84));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #FAF6F0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .ai-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .ai-avatar {
+      width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+      background: linear-gradient(135deg, #A855F7, #D97706);
+      display: grid; place-items: center; color: #FFF;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+    .ai-title { font-size: 14.5px; font-weight: 700; line-height: 1.2; }
+    .ai-sub { font-size: 11px; color: #E9D5FF; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .ai-head-actions { display: flex; align-items: center; gap: 6px; }
+    .ai-icon-btn {
+      width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.10);
+      color: #FAF6F0; display: grid; place-items: center;
+    }
+    .ai-icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .ai-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ai-msg {
+      max-width: 90%;
+      padding: 10px 13px;
+      border-radius: 16px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .ai-msg.bot {
+      align-self: flex-start;
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-bottom-left-radius: 6px;
+      box-shadow: 0 4px 14px rgba(36, 22, 16, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+    .ai-msg.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #241610, #4A2B1D);
+      color: #FAF6F0;
+      border-bottom-right-radius: 6px;
+      box-shadow: 0 6px 16px rgba(36, 22, 16, 0.18);
+    }
+    .ai-msg ul { margin: 4px 0 2px 16px; }
+    .ai-msg li { margin: 2px 0; }
+    .ai-badge-src {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700;
+      background: rgba(126, 34, 206, 0.10); color: #6B21A8;
+    }
+    .ai-shift-list { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
+    .ai-shift-card {
+      padding: 9px 11px; border-radius: 13px;
+      background: rgba(250, 246, 240, 0.88);
+      border: 1px solid rgba(217, 119, 6, 0.28);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .ai-shift-meta { font-size: 12px; color: var(--text); line-height: 1.35; }
+    .ai-shift-meta strong { display: block; font-size: 12.5px; color: var(--espresso); }
+    .ai-shift-meta span { color: var(--muted); }
+    .ai-chips {
+      padding: 8px 14px 4px;
+      display: flex; flex-wrap: wrap; gap: 6px;
+      border-top: 1px solid rgba(229, 217, 202, 0.55);
+      background: rgba(255, 253, 250, 0.45);
+    }
+    .ai-chip {
+      padding: 5px 10px; border-radius: 999px;
+      border: 1px solid rgba(229, 217, 202, 0.9);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--espresso); font-size: 11.5px; font-weight: 600;
+    }
+    .ai-chip:hover { background: var(--accent-soft); border-color: #D97706; color: #92400E; }
+    .ai-form {
+      padding: 10px 12px 12px;
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255, 253, 250, 0.68);
+      border-top: 1px solid rgba(229, 217, 202, 0.55);
+    }
+    .ai-input {
+      flex: 1; min-height: 40px; padding: 8px 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(210, 195, 178, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text); font-size: 13.5px;
+    }
+    .ai-send {
+      width: 42px; height: 40px; border-radius: 13px; border: none; flex-shrink: 0;
+      background: linear-gradient(135deg, #16A34A, #15803D);
+      color: #FFF; display: grid; place-items: center;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
+    }
+    .ai-send:disabled { opacity: 0.5; cursor: not-allowed; }
+    .ai-typing { display: inline-flex; gap: 4px; align-items: center; padding: 4px 2px; }
+    .ai-typing i {
+      width: 7px; height: 7px; border-radius: 50%; background: #9333EA;
+      display: block; animation: aiBounce 1.1s infinite ease-in-out;
+    }
+    .ai-typing i:nth-child(2) { animation-delay: 0.16s; }
+    .ai-typing i:nth-child(3) { animation-delay: 0.32s; }
+    @keyframes aiBounce {
+      0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+    .ai-mobile-fab {
+      position: fixed; right: 18px; bottom: 18px; z-index: 110;
+      height: 48px; padding: 0 16px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, rgba(36, 22, 16, 0.86), rgba(107, 33, 168, 0.86));
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      color: #FAF6F0; font-weight: 700; font-size: 13px;
+      display: none; align-items: center; gap: 8px;
+      box-shadow: 0 12px 28px rgba(36, 22, 16, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    @media (max-width: 1180px) {
+      .ai-mobile-fab { display: inline-flex; }
+      .ai-drawer { left: auto; right: 14px; bottom: 74px; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .topbar, .nav-bar, .kpi-card, .card, .modal, .login-card, .ai-drawer, .baron-speech-pill, .baron-dock {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .kpi-card, .card, .modal, .ai-drawer { background: #FFFFFF !important; }
+      .topbar, .baron-speech-pill, .baron-dock { background: #241610 !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ai-drawer, .baron-speech-pill, .ai-typing i { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -752,14 +1071,17 @@
   </div>
 
   <div class="app-body">
-    <!-- MASCOT 3D BARON THẬT (GLB + ANIMATION: COMBINE CEREMONY -> DANCE -> WALK -> ATTACK) -->
-    <aside id="mascotRail" class="mascot-rail" aria-label="Mô hình Baron 3D">
-      <div id="mascotStage" class="mascot-stage" title="Kéo chuột để xoay Baron 3D">
+    <!-- MASCOT 3D BARON THẬT + LIQUID GLASS SPEECH BUBBLE & AI CHAT DOCK -->
+    <aside id="mascotRail" class="mascot-rail" aria-label="Trợ lý Baron 3D AI">
+      <button type="button" id="baronSpeechPill" class="baron-speech-pill" onclick="BaronAI.toggle()" aria-label="Mở khung chat Trợ lý Baron AI">
+        <span class="baron-speech-dot" aria-hidden="true"></span><strong>Baron AI</strong> • Bấm vào mình để tìm ca, đăng ký ca &amp; hỏi hỗ trợ!
+      </button>
+      <div id="mascotStage" class="mascot-stage" title="Bấm vào Baron để mở Chatbot AI • Kéo chuột để xoay 3D">
         <div class="mascot-aura"></div>
         <model-viewer
           id="baronViewer"
           src="baron.glb"
-          alt="Baron Nashor 3D"
+          alt="Baron Nashor 3D — Bấm để mở Trợ lý AI"
           camera-controls
           disable-zoom
           disable-pan
@@ -774,7 +1096,57 @@
           field-of-view="38deg"
         ></model-viewer>
       </div>
+      <div class="baron-dock" role="toolbar" aria-label="Lối tắt Baron AI">
+        <button type="button" class="baron-dock-btn primary-ai" onclick="BaronAI.toggle()" aria-label="Mở khung chat Baron AI">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat AI
+        </button>
+        <span class="baron-dock-sep" aria-hidden="true"></span>
+        <button type="button" class="baron-dock-btn" onclick="BaronAI.quickAsk('Tìm các ca đang mở phù hợp để tôi đăng ký')" title="AI tìm ca trống" aria-label="AI tìm ca trống">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button type="button" class="baron-dock-btn" onclick="BaronAI.quickAsk('Tóm tắt lịch làm và các việc cần chú ý hôm nay')" title="Tóm tắt lịch hôm nay" aria-label="Tóm tắt lịch hôm nay">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </button>
+      </div>
     </aside>
+
+    <!-- NÚT MỞ BARON AI TRÊN MÀN HÌNH NHỎ (<= 1180px) -->
+    <button type="button" id="aiMobileFab" class="ai-mobile-fab" onclick="BaronAI.toggle()" aria-label="Mở Trợ lý Baron AI">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Baron AI
+    </button>
+
+    <!-- CỬA SỔ CHATBOT BARON AI PHONG CÁCH LIQUID GLASS -->
+    <section id="baronAiDrawer" class="ai-drawer" aria-label="Cửa sổ trò chuyện Trợ lý Baron AI" aria-hidden="true">
+      <header class="ai-head">
+        <div class="ai-head-left">
+          <div class="ai-avatar" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M5 19l.9 2.1L8 22l-2.1.9L5 25" opacity=".7"/></svg>
+          </div>
+          <div>
+            <div class="ai-title">Baron AI Assistant</div>
+            <div class="ai-sub"><span class="baron-speech-dot" style="margin-right:0"></span><span id="aiModeLabel">Gemini API • Hỗ trợ ca trực realtime</span></div>
+          </div>
+        </div>
+        <div class="ai-head-actions">
+          <button type="button" class="ai-icon-btn" onclick="BaronAI.clear()" title="Làm mới cuộc trò chuyện" aria-label="Làm mới cuộc trò chuyện">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </button>
+          <button type="button" class="ai-icon-btn" onclick="BaronAI.close()" title="Đóng khung chat" aria-label="Đóng khung chat">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="aiMessages" class="ai-messages" role="log" aria-live="polite"></div>
+      <div id="aiQuickChips" class="ai-chips"></div>
+      <form class="ai-form" onsubmit="event.preventDefault(); BaronAI.submitInput();">
+        <input id="aiPromptInput" class="ai-input" type="text" maxlength="600" placeholder="Hỏi tìm ca, đăng ký ca, lịch làm..." aria-label="Nhập câu hỏi gửi Baron AI" autocomplete="off">
+        <button id="aiSendBtn" type="submit" class="ai-send" aria-label="Gửi tin nhắn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </section>
 
     <main class="container">
     <!-- KPI CARDS -->
@@ -1398,6 +1770,10 @@ function handleMessage(m) {
     openModal('textModal');
     return;
   }
+  if (m.action === 'AI_CHAT_REPLY') {
+    if (window.BaronAI) window.BaronAI.onServerReply(m);
+    return;
+  }
   if (m.action === 'SYNC_DATA' && m.dashboard) {
     state.data = m.dashboard;
     populateDropdowns();
@@ -1490,11 +1866,13 @@ function enterApp() {
   switchTab('shifts', true);
   requestAnimationFrame(updateNavGlider);
   if (window.Baron3D) window.Baron3D.playEntrance();
+  if (window.BaronAI) window.BaronAI.resetForUser();
 }
 
 // Quay về màn hình đăng nhập khi đăng xuất hoặc bị đẩy phiên
 function returnToLogin() {
   state.user = null;
+  if (window.BaronAI) window.BaronAI.close();
   clearSensitiveUiState();
   document.getElementById('appShell').style.display = 'none';
   document.getElementById('loginView').style.display = 'flex';
@@ -3158,13 +3536,27 @@ function toggleMascot(show) {
   let tgtPitch = 78;
   let mouseMovedRecently = false;
 
-  viewer.addEventListener('pointerdown', () => {
+  let downX = 0;
+  let downY = 0;
+  let downAt = 0;
+
+  viewer.addEventListener('pointerdown', e => {
     isDragging = true;
+    downX = e.clientX;
+    downY = e.clientY;
+    downAt = performance.now();
   });
 
-  const endDrag = () => {
+  const endDrag = e => {
     if (!isDragging) return;
     isDragging = false;
+    // Nếu chỉ bấm nhẹ vào Baron (không kéo xoay 3D) -> mở khung Chatbot Baron AI
+    if (e && e.type === 'pointerup') {
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      if (moved < 6 && performance.now() - downAt < 380 && window.BaronAI) {
+        window.BaronAI.toggle();
+      }
+    }
     // Đọc góc mà người dùng vừa kéo để không bị giật về góc cũ
     try {
       const orbit = viewer.getCameraOrbit();
@@ -3336,7 +3728,7 @@ function toggleMascot(show) {
     if (!btn || btn.disabled) return;
     if (btn.dataset.baronReady === '1') return; // Cho phép lượt kích hoạt thật đi qua
     if (document.getElementById('appShell')?.style.display === 'none') return;
-    if (btn.closest('#navBar') || btn.closest('.topbar') || btn.closest('.mascot-rail') || btn.closest('.mascot-reopen-btn')) {
+    if (btn.closest('#navBar') || btn.closest('.topbar') || btn.closest('.mascot-rail') || btn.closest('.mascot-reopen-btn') || btn.closest('#baronAiDrawer') || btn.closest('#aiMobileFab')) {
       return;
     }
     if (reduced || !loaded || document.getElementById('mascotRail')?.style.display === 'none') {
@@ -3365,6 +3757,214 @@ function toggleMascot(show) {
   }, true);
 
   window.Baron3D = { playEntrance, playWalkThenDance, playAttackThenDance, playDance: () => playLoop(ANIM_DANCE) };
+})();
+
+// === TRỢ LÝ CHATBOT BARON AI (LIQUID GLASS + GEMINI API QUA WEBSOCKET BE) ===
+(function initBaronAiChat() {
+  let isOpen = false;
+  let waiting = false;
+  let history = [];
+
+  const drawer = () => document.getElementById('baronAiDrawer');
+  const listEl = () => document.getElementById('aiMessages');
+  const inputEl = () => document.getElementById('aiPromptInput');
+  const sendBtn = () => document.getElementById('aiSendBtn');
+
+  function formatAiHtml(raw) {
+    const safe = esc(raw || '');
+    const lines = safe.split(/\r?\n/);
+    let html = '';
+    let inList = false;
+    for (const line of lines) {
+      const t = line.trim();
+      const formatted = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      if (formatted.startsWith('- ') || formatted.startsWith('• ')) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += `<li>${formatted.slice(2)}</li>`;
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        if (formatted) html += `<p style="margin:3px 0">${formatted}</p>`;
+      }
+    }
+    if (inList) html += '</ul>';
+    return html || '<p>(Không có nội dung)</p>';
+  }
+
+  function renderShiftActionCards(shiftIds) {
+    if (!Array.isArray(shiftIds) || !shiftIds.length) return '';
+    const allShifts = state.data?.shifts || [];
+    const cards = shiftIds.map(id => {
+      const s = allShifts.find(x => x.shiftId === id);
+      if (!s) return '';
+      const remain = Math.max(0, s.maxSlots - (s.approvedCount + s.pendingCount));
+      const canReg = state.user?.roleCode === 'NHAN_VIEN' && s.status === 'OPEN' && remain > 0;
+      return `<div class="ai-shift-card">
+        <div class="ai-shift-meta">
+          <strong>#${s.shiftId} ${esc(s.shiftName)} (${esc(s.positionName)})</strong>
+          <span>${esc(s.branchName)} • ${esc(s.shiftDate)} ${esc(s.startTime)}–${esc(s.endTime)} • Còn ${remain}/${s.maxSlots}</span>
+        </div>
+        ${canReg ? `<button type="button" class="btn btn-primary btn-sm" onclick="registerShift(${s.shiftId})">Đăng ký</button>` : ''}
+      </div>`;
+    }).filter(Boolean);
+    return cards.length ? `<div class="ai-shift-list">${cards.join('')}</div>` : '';
+  }
+
+  function appendMessage(role, text, opts = {}) {
+    const box = listEl();
+    if (!box) return;
+    const div = document.createElement('div');
+    div.className = `ai-msg ${role === 'user' ? 'user' : 'bot'}`;
+    if (role === 'user') {
+      div.textContent = text;
+    } else {
+      let inner = formatAiHtml(text);
+      if (opts.suggestedShiftIds && opts.suggestedShiftIds.length) {
+        inner += renderShiftActionCards(opts.suggestedShiftIds);
+      }
+      if (typeof opts.poweredByGemini === 'boolean') {
+        inner += `<div><span class="ai-badge-src">${opts.poweredByGemini ? 'Gemini AI' : 'Trợ lý nội bộ'}</span></div>`;
+      }
+      div.innerHTML = inner;
+    }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function showTyping() {
+    removeTyping();
+    const box = listEl();
+    if (!box) return;
+    const div = document.createElement('div');
+    div.id = 'aiTypingNode';
+    div.className = 'ai-msg bot';
+    div.innerHTML = '<div class="ai-typing" aria-label="Baron AI đang suy nghĩ"><i></i><i></i><i></i></div>';
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function removeTyping() {
+    document.getElementById('aiTypingNode')?.remove();
+  }
+
+  function renderChips() {
+    const wrap = document.getElementById('aiQuickChips');
+    if (!wrap) return;
+    const isStaff = state.user?.roleCode === 'NHAN_VIEN';
+    const prompts = isStaff
+      ? [
+          'Tìm ca trống phù hợp cho tôi',
+          'Có ca sáng nào đang mở không?',
+          'Xem lịch ca tôi đã đăng ký',
+          'Hướng dẫn chấm công & đổi ca'
+        ]
+      : [
+          'Những ca nào đang thiếu người?',
+          'Tóm tắt đơn đăng ký chờ duyệt',
+          'Có nhân viên nào đi trễ gần đây?',
+          'Tư vấn phân bổ ca hợp lý'
+        ];
+    wrap.innerHTML = prompts.map(p =>
+      `<button type="button" class="ai-chip" onclick="BaronAI.quickAsk('${p.replace(/'/g, "\\'")}')">${esc(p)}</button>`
+    ).join('');
+  }
+
+  function resetForUser() {
+    history = [];
+    waiting = false;
+    removeTyping();
+    if (sendBtn()) sendBtn().disabled = false;
+    const box = listEl();
+    if (box) box.innerHTML = '';
+    renderChips();
+    const name = state.user?.fullName || 'bạn';
+    const isStaff = state.user?.roleCode === 'NHAN_VIEN';
+    appendMessage('bot', isStaff
+      ? `Xin chào **${name}**! Mình là **Baron AI**. Bạn cần tìm ca trống, đăng ký ca phù hợp hay hỏi về lịch làm & chấm công?`
+      : `Xin chào **${name}**! Mình là **Baron AI**. Bạn muốn kiểm tra ca thiếu người, đơn chờ duyệt hay thống kê chấm công?`
+    );
+  }
+
+  function open() {
+    const d = drawer();
+    if (!d) return;
+    if (!listEl()?.children.length) resetForUser();
+    isOpen = true;
+    d.classList.add('open');
+    d.setAttribute('aria-hidden', 'false');
+    setTimeout(() => inputEl()?.focus(), 140);
+  }
+
+  function close() {
+    const d = drawer();
+    if (!d) return;
+    isOpen = false;
+    d.classList.remove('open');
+    d.setAttribute('aria-hidden', 'true');
+  }
+
+  function toggle() {
+    if (isOpen) close(); else open();
+  }
+
+  function sendPrompt(text) {
+    const prompt = (text || '').trim();
+    if (!prompt || waiting) return;
+    if (!state.ws || state.ws.readyState !== 1) {
+      toast('Chưa kết nối tới máy chủ WebSocket.', true);
+      return;
+    }
+    if (!isOpen) open();
+    appendMessage('user', prompt);
+    const compactHistory = JSON.stringify(history.slice(-6));
+    history.push({ role: 'user', text: prompt });
+    waiting = true;
+    if (sendBtn()) sendBtn().disabled = true;
+    showTyping();
+    send({ action: 'AI_CHAT', aiPrompt: prompt, aiHistory: compactHistory });
+  }
+
+  function submitInput() {
+    const inp = inputEl();
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (!val) return;
+    inp.value = '';
+    sendPrompt(val);
+  }
+
+  function onServerReply(m) {
+    waiting = false;
+    removeTyping();
+    if (sendBtn()) sendBtn().disabled = false;
+    const replyText = rebrandText(m.textResult || m.message || 'Baron AI hiện chưa có phản hồi.');
+    history.push({ role: 'model', text: replyText });
+    if (history.length > 12) history = history.slice(-12);
+    const modeLbl = document.getElementById('aiModeLabel');
+    if (modeLbl) {
+      modeLbl.textContent = m.aiPoweredByGemini
+        ? 'Gemini API • Kết nối dữ liệu SQL Server'
+        : 'Trợ lý nội bộ • Dữ liệu SQL Server';
+    }
+    appendMessage('bot', replyText, {
+      suggestedShiftIds: m.suggestedShiftIds || [],
+      poweredByGemini: !!m.aiPoweredByGemini
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen) close();
+  });
+
+  window.BaronAI = {
+    open,
+    close,
+    toggle,
+    clear: resetForUser,
+    resetForUser,
+    submitInput,
+    quickAsk: sendPrompt,
+    onServerReply
+  };
 })();
 </script>
 </body>

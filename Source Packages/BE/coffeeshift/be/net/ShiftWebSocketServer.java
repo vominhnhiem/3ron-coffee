@@ -43,6 +43,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
     private final ServerEventListener uiListener;
     private final DbConfig config;
     private final EmailNotifier emailNotifier;
+    private final GeminiAiAssistant aiAssistant;
     private boolean tlsActive;
     private volatile boolean fallbackMemoryMode;
 
@@ -107,6 +108,7 @@ public class ShiftWebSocketServer extends WebSocketServer {
         this.config = config == null ? new DbConfig() : config;
         this.uiListener = uiListener;
         this.emailNotifier = new EmailNotifier(this.config, this::log);
+        this.aiAssistant = new GeminiAiAssistant(this.config, this::log);
     }
 
     // Bật lớp mã hóa TLS (wss://) trước khi gọi start()
@@ -609,6 +611,16 @@ public class ShiftWebSocketServer extends WebSocketServer {
                     String msg = store.markNotificationsRead(actor);
                     WsMessage res = WsMessage.response("MARK_NOTIFICATIONS_READ", "OK", msg);
                     res.dashboard = attachClockState(store.loadDashboardData(actor, sessions.size(), 1, 30));
+                    conn.send(res.toJson());
+                    break;
+                }
+                case "AI_CHAT": {
+                    DashboardData snap = attachClockState(store.loadDashboardData(actor, sessions.size(), 1, 15));
+                    GeminiAiAssistant.AiReply reply = aiAssistant.ask(actor, snap, req.aiPrompt, req.aiHistory);
+                    WsMessage res = WsMessage.response("AI_CHAT_REPLY", "OK", "Baron AI đã phản hồi.");
+                    res.textResult = reply.text;
+                    res.suggestedShiftIds = reply.suggestedShiftIds;
+                    res.aiPoweredByGemini = reply.poweredByGemini;
                     conn.send(res.toJson());
                     break;
                 }
